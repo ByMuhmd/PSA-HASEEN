@@ -49,9 +49,10 @@ if __name__ == "__main__":
     get_predictor()
     gradio_app, _, _ = demo.launch(prevent_thread_lock=True)
 
-    # Prepend /api/v1/* routes BEFORE Gradio's catch-all SPA route
+    # Prepend /api/v1/* routes and also expose under /gradio_api/api/v1/* (for Gradio 5 SvelteKit proxy)
     api_routes_app = FastAPI()
     api_routes_app.include_router(predict_router)
+    api_routes_app.include_router(predict_router, prefix="/gradio_api")
     gradio_app.router.routes = api_routes_app.router.routes + gradio_app.router.routes
 
     threading.Event().wait()
