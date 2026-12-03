@@ -867,6 +867,27 @@ body {
   background: rgba(120, 53, 15, 0.45);
 }
 
+.pill-danger {
+  color: #f87171;
+  background: rgba(127, 29, 29, 0.5);
+}
+
+.banner-detail-btn {
+  flex-shrink: 0;
+  padding: 0.3rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.banner-detail-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
 .inspector-input {
   width: 100%;
   padding: 0.65rem 0.85rem;

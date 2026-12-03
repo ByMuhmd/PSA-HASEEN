@@ -21,20 +21,28 @@ export async function sha1HexUpper(input: string): Promise<string> {
 export function findSuffixInRangeResponse(
   suffixUpper: string,
   responseText: string,
-): { found: boolean; count: number } {
+): { found: boolean; count: number; bucketSize: number } {
   const lines = responseText.split(/\r?\n/);
+  let found = false;
+  let count = 0;
+  let bucketSize = 0;
+
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     const colonIdx = trimmed.indexOf(':');
     if (colonIdx <= 0) continue;
     const lineSuffix = trimmed.slice(0, colonIdx).toUpperCase();
-    const count = Number.parseInt(trimmed.slice(colonIdx + 1), 10);
-    if (lineSuffix === suffixUpper && Number.isFinite(count) && count > 0) {
-      return { found: true, count };
+    const lineCount = Number.parseInt(trimmed.slice(colonIdx + 1), 10);
+    if (Number.isFinite(lineCount) && lineCount > 0) {
+      bucketSize++;
+      if (lineSuffix === suffixUpper) {
+        found = true;
+        count = lineCount;
+      }
     }
   }
-  return { found: false, count: 0 };
+  return { found, count, bucketSize };
 }
 
 /**
@@ -64,6 +72,7 @@ export async function checkPasswordBreach(
   }
 
   try {
+    const t0 = performance.now();
     const fullHash = await sha1HexUpper(password);
     const prefix = fullHash.slice(0, 5);
     const suffix = fullHash.slice(5);
@@ -78,12 +87,15 @@ export async function checkPasswordBreach(
     if (!response.ok) {
       return {
         status: 'unavailable',
+        prefix,
+        paddingEnabled: true,
         message: `Breach service returned status ${response.status}. Could not check breach exposure right now.`,
       };
     }
 
     const body = await response.text();
     const match = findSuffixInRangeResponse(suffix, body);
+    const latencyMs = Math.round(performance.now() - t0);
     const checkedAt = new Date().toISOString();
 
     if (match.found) {
@@ -91,6 +103,10 @@ export async function checkPasswordBreach(
         status: 'found',
         count: match.count,
         checkedAt,
+        prefix,
+        bucketSize: match.bucketSize,
+        latencyMs,
+        paddingEnabled: true,
         message: `Found in known breach corpus (${match.count.toLocaleString()} occurrences). Do not use this password.`,
       };
     }
@@ -99,6 +115,10 @@ export async function checkPasswordBreach(
       status: 'not_found',
       count: 0,
       checkedAt,
+      prefix,
+      bucketSize: match.bucketSize,
+      latencyMs,
+      paddingEnabled: true,
       message:
         'Not found in this dataset. Note: absence from this corpus is not proof that a password has never been exposed.',
     };

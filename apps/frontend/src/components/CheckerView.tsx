@@ -21,6 +21,7 @@ interface CheckerViewProps {
   onClear: () => void;
   onOpenAnalysis: () => void;
   onOpenBreachCheck: () => void;
+  onOpenBreachDetails: () => void;
 }
 
 const CATEGORY_LABEL: Record<PasswordAssessmentResult['category'], string> = {
@@ -39,6 +40,7 @@ export function CheckerView({
   onClear,
   onOpenAnalysis,
   onOpenBreachCheck,
+  onOpenBreachDetails,
 }: CheckerViewProps) {
   const [revealed, setRevealed] = useState(false);
 
@@ -166,10 +168,17 @@ export function CheckerView({
             ) : (
               <AlertOctagon size={20} className="inline-icon" aria-hidden="true" />
             )}
-            <p>
+            <p style={{ flex: 1 }}>
               <strong>Breach Status: </strong>
               {assessment.breach.message}
             </p>
+            <button
+              type="button"
+              className="banner-detail-btn"
+              onClick={onOpenBreachDetails}
+            >
+              Details →
+            </button>
           </div>
 
           <div className="glass-card details-card" aria-live="polite">

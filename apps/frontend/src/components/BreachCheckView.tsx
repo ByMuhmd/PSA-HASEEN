@@ -5,13 +5,14 @@ import {
   Clock,
   Database,
   Loader2,
+  Lock,
   ShieldCheck,
   WifiOff,
 } from 'lucide-react';
-import type { BreachCheckResult } from '../types/assessment';
+import type { BreachCheckResult, PasswordAssessmentResult } from '../types/assessment';
 
 interface BreachCheckViewProps {
-  breach: BreachCheckResult;
+  assessment: PasswordAssessmentResult;
   onBack: () => void;
   onCheckAnother: () => void;
   onRetry: () => void;
@@ -19,19 +20,35 @@ interface BreachCheckViewProps {
 
 const HEADING_BY_STATUS: Record<BreachCheckResult['status'], string> = {
   not_checked: 'Ready to Check',
-  checking: 'Checking Corpus…',
+  checking: 'Checking Corpora…',
   found: 'Breach Found',
-  not_found: 'Not Found in This Dataset',
+  not_found: 'Not Found in Checked Datasets',
   offline: 'Offline',
   unavailable: 'Could Not Check',
 };
 
+function getPrevalenceTier(count?: number): string {
+  if (!count || count <= 0) return 'None observed in checked prefix bucket';
+  if (count >= 1_000_000) return 'Critical — Top-tier compromised password';
+  if (count >= 1_000) return 'High — Frequently targeted in credential stuffing';
+  return 'Exposed — Present in known breach corpus';
+}
+
 export function BreachCheckView({
-  breach,
+  assessment,
   onBack,
   onCheckAnother,
   onRetry,
 }: BreachCheckViewProps) {
+  const { breach, mlPrediction, patterns } = assessment;
+
+  const hasLocalDictMatch = patterns.some(
+    (p) => p.type === 'dictionary' || p.type === 'leetspeak',
+  );
+
+  const overallExposed =
+    breach.status === 'found' || Boolean(mlPrediction?.is_leaked);
+
   const renderShieldIcon = () => {
     switch (breach.status) {
       case 'checking':
@@ -39,7 +56,11 @@ export function BreachCheckView({
       case 'found':
         return <AlertOctagon size={44} aria-hidden="true" />;
       case 'not_found':
-        return <ShieldCheck size={44} aria-hidden="true" />;
+        return overallExposed ? (
+          <AlertOctagon size={44} aria-hidden="true" />
+        ) : (
+          <ShieldCheck size={44} aria-hidden="true" />
+        );
       case 'offline':
         return <WifiOff size={44} aria-hidden="true" />;
       default:
@@ -59,31 +80,42 @@ export function BreachCheckView({
           <ChevronLeft size={22} aria-hidden="true" />
         </button>
         <h1 id="breach-view-title" className="subview-title">
-          Breach Check
+          Multi-Source Breach Check
         </h1>
         <span className="topbar-spacer" aria-hidden="true" />
       </div>
 
       <div className="breach-hero" aria-live="polite">
-        <div className={`breach-shield-badge shield-${breach.status}`}>
+        <div
+          className={`breach-shield-badge shield-${
+            overallExposed ? 'found' : breach.status
+          }`}
+        >
           {renderShieldIcon()}
         </div>
         <h2 className="breach-status-heading">
-          {HEADING_BY_STATUS[breach.status]}
+          {overallExposed && breach.status !== 'found'
+            ? 'Exposed in RockYou Corpus'
+            : HEADING_BY_STATUS[breach.status]}
         </h2>
         <p className="breach-status-lead">
-          {breach.status === 'found'
-            ? 'This password was found in known data breaches. Do not use it.'
+          {overallExposed
+            ? getPrevalenceTier(breach.count)
             : breach.status === 'not_found'
-              ? 'No match was found in this breach corpus.'
+              ? 'No exact match found across queried corpora.'
               : breach.status === 'checking'
-                ? 'Sending only the first 5 SHA-1 hex characters with padding…'
-                : 'Breach membership could not be verified right now.'}
+                ? 'Querying HIBP 5-char SHA-1 prefix with padding…'
+                : 'Online breach lookup could not be completed.'}
         </p>
       </div>
 
-      <div className={`breach-alert-banner banner-${breach.status}`} role="status">
-        {breach.status === 'not_found' ? (
+      <div
+        className={`breach-alert-banner banner-${
+          overallExposed ? 'found' : breach.status
+        }`}
+        role="status"
+      >
+        {breach.status === 'not_found' && !overallExposed ? (
           <CheckCircle2 size={20} className="inline-icon" aria-hidden="true" />
         ) : (
           <AlertOctagon size={20} className="inline-icon" aria-hidden="true" />
@@ -91,15 +123,123 @@ export function BreachCheckView({
         <p>{breach.message}</p>
       </div>
 
+      {/* Multi-Source Breakdown */}
       <div className="glass-card details-card">
-        <h3 className="details-heading">Details</h3>
+        <h3 className="details-heading">Multi-Source Corpus Results</h3>
+        <ul className="details-list">
+          <li className="status-item-row">
+            <Database size={18} className="icon-teal" aria-hidden="true" />
+            <div className="status-item-body">
+              <strong>HIBP Pwned Passwords v3 (Online)</strong>
+              <span>
+                {breach.status === 'found'
+                  ? `Exposed (${breach.count?.toLocaleString()} occurrences)`
+                  : breach.status === 'not_found'
+                    ? 'Not found in HIBP range'
+                    : breach.status === 'checking'
+                      ? 'Checking…'
+                      : 'Offline / Unavailable'}
+              </span>
+            </div>
+            <span
+              className={`status-pill ${
+                breach.status === 'found'
+                  ? 'pill-danger'
+                  : breach.status === 'not_found'
+                    ? 'pill-connected'
+                    : 'pill-unavailable'
+              }`}
+            >
+              {breach.status === 'found'
+                ? 'exposed'
+                : breach.status === 'not_found'
+                  ? 'clear'
+                  : breach.status}
+            </span>
+          </li>
+
+          <li className="status-item-row">
+            <Database size={18} className="icon-teal" aria-hidden="true" />
+            <div className="status-item-body">
+              <strong>RockYou Top 1M Index (SHA-1 Hash)</strong>
+              <span>
+                {mlPrediction
+                  ? mlPrediction.is_leaked
+                    ? 'Matched in top 1,000,000 RockYou breaches'
+                    : 'Not in top 1,000,000 index'
+                  : 'Skipped (Local-Only mode or offline)'}
+              </span>
+            </div>
+            <span
+              className={`status-pill ${
+                mlPrediction?.is_leaked
+                  ? 'pill-danger'
+                  : mlPrediction
+                    ? 'pill-connected'
+                    : 'pill-unavailable'
+              }`}
+            >
+              {mlPrediction?.is_leaked
+                ? 'exposed'
+                : mlPrediction
+                  ? 'clear'
+                  : 'skipped'}
+            </span>
+          </li>
+
+          <li className="status-item-row">
+            <Database size={18} className="icon-teal" aria-hidden="true" />
+            <div className="status-item-body">
+              <strong>Local Offline Dictionary (zxcvbn)</strong>
+              <span>
+                {hasLocalDictMatch
+                  ? 'Contains ranked common word or leetspeak variant'
+                  : 'No common dictionary match'}
+              </span>
+            </div>
+            <span
+              className={`status-pill ${
+                hasLocalDictMatch ? 'pill-unavailable' : 'pill-connected'
+              }`}
+            >
+              {hasLocalDictMatch ? 'flagged' : 'clear'}
+            </span>
+          </li>
+        </ul>
+      </div>
+
+      {/* k-Anonymity Privacy Inspector */}
+      <div className="glass-card details-card">
+        <h3 className="details-heading">k-Anonymity Privacy Inspector</h3>
         <div className="meta-row">
-          <Database size={18} className="icon-teal" aria-hidden="true" />
+          <Lock size={18} className="icon-teal" aria-hidden="true" />
           <div>
-            <span className="meta-label">Checked against</span>
-            <strong className="meta-val">
-              HIBP Pwned Passwords v3 (k-anonymity)
-            </strong>
+            <span className="meta-label">Transmitted Hash Prefix (Only)</span>
+            <code className="hash-code">
+              {breach.prefix
+                ? `${breach.prefix}***********************************`
+                : 'Pending / Local only'}
+            </code>
+          </div>
+        </div>
+        <div className="stats-grid">
+          <div className="stat-item">
+            <dt>Anonymity Set (k)</dt>
+            <dd>
+              {breach.bucketSize !== undefined
+                ? `${breach.bucketSize} hashes`
+                : '—'}
+            </dd>
+          </div>
+          <div className="stat-item">
+            <dt>Padding</dt>
+            <dd>{breach.paddingEnabled ? 'Add-Padding: true' : '—'}</dd>
+          </div>
+          <div className="stat-item">
+            <dt>Lookup Latency</dt>
+            <dd>
+              {breach.latencyMs !== undefined ? `${breach.latencyMs} ms` : '—'}
+            </dd>
           </div>
         </div>
         <div className="meta-row">

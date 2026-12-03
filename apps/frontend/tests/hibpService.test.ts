@@ -56,10 +56,12 @@ describe('hibpService (k-anonymity privacy & lookup)', () => {
     expect(findSuffixInRangeResponse('ABCDE12345', body)).toEqual({
       found: true,
       count: 10,
+      bucketSize: 1,
     });
     expect(findSuffixInRangeResponse('FFFFF00000', body)).toEqual({
       found: false,
       count: 0,
+      bucketSize: 1,
     });
   });
 });

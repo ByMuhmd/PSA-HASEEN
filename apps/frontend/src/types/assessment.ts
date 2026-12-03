@@ -35,6 +35,10 @@ export interface BreachCheckResult {
   count?: number;
   message: string;
   checkedAt?: string;
+  prefix?: string;
+  bucketSize?: number;
+  latencyMs?: number;
+  paddingEnabled?: boolean;
 }
 
 export interface MlPredictionResult {

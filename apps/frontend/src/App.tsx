@@ -69,6 +69,7 @@ export function App() {
             onClear={clearAll}
             onOpenAnalysis={() => setCheckerView('analysis')}
             onOpenBreachCheck={handleOpenBreachCheck}
+            onOpenBreachDetails={() => setCheckerView('breach')}
           />
         )}
 
@@ -83,7 +84,7 @@ export function App() {
 
         {activeTab === 'checker' && checkerView === 'breach' && (
           <BreachCheckView
-            breach={assessment.breach}
+            assessment={assessment}
             onBack={() => setCheckerView('home')}
             onCheckAnother={handleTryAnother}
             onRetry={() => void runBreachCheck()}
