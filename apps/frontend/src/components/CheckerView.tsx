@@ -154,32 +154,34 @@ export function CheckerView({
 
       {assessment.status === 'analyzed' && (
         <>
-          <div
-            className={`breach-alert-banner banner-${assessment.breach.status}`}
-            role="status"
-            aria-live="polite"
-          >
-            {assessment.breach.status === 'checking' ? (
-              <Loader2 size={20} className="inline-icon spin" aria-hidden="true" />
-            ) : assessment.breach.status === 'not_found' ? (
-              <CheckCircle2 size={20} className="inline-icon" aria-hidden="true" />
-            ) : assessment.breach.status === 'offline' ? (
-              <WifiOff size={20} className="inline-icon" aria-hidden="true" />
-            ) : (
-              <AlertOctagon size={20} className="inline-icon" aria-hidden="true" />
-            )}
-            <p style={{ flex: 1 }}>
-              <strong>Breach Status: </strong>
-              {assessment.breach.message}
-            </p>
-            <button
-              type="button"
-              className="banner-detail-btn"
-              onClick={onOpenBreachDetails}
+          {assessment.breach.status !== 'not_checked' && (
+            <div
+              className={`breach-alert-banner banner-${assessment.breach.status}`}
+              role="status"
+              aria-live="polite"
             >
-              Details →
-            </button>
-          </div>
+              {assessment.breach.status === 'checking' ? (
+                <Loader2 size={20} className="inline-icon spin" aria-hidden="true" />
+              ) : assessment.breach.status === 'not_found' ? (
+                <CheckCircle2 size={20} className="inline-icon" aria-hidden="true" />
+              ) : assessment.breach.status === 'offline' ? (
+                <WifiOff size={20} className="inline-icon" aria-hidden="true" />
+              ) : (
+                <AlertOctagon size={20} className="inline-icon" aria-hidden="true" />
+              )}
+              <p style={{ flex: 1 }}>
+                <strong>Breach Status: </strong>
+                {assessment.breach.message}
+              </p>
+              <button
+                type="button"
+                className="banner-detail-btn"
+                onClick={onOpenBreachDetails}
+              >
+                Details →
+              </button>
+            </div>
+          )}
 
           <div className="glass-card details-card" aria-live="polite">
             <div className="details-group">
