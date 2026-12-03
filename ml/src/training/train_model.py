@@ -43,11 +43,12 @@ def main() -> None:
         common_path=datasets_cfg.get("common_passwords_path"),
         ten_million_path=datasets_cfg.get("ten_million_passwords_path"),
         rockyou_path=datasets_cfg.get("rockyou_path"),
-        max_rockyou_rows=datasets_cfg.get("max_rockyou_rows", 2_000_000),
-        leaked_index_limit=datasets_cfg.get("leaked_index_limit", 1_000_000),
+        max_rockyou_rows=datasets_cfg.get("max_rockyou_rows"),
+        leaked_index_limit=datasets_cfg.get("leaked_index_limit", 2_000_000),
         leaked_sample_size=sampling["leaked_sample_size"],
         synthetic_medium_size=sampling["synthetic_medium_size"],
         synthetic_strong_size=sampling["synthetic_strong_size"],
+        very_weak_rank_cutoff=sampling.get("very_weak_rank_cutoff", 25_000),
         random_seed=sampling["random_seed"],
     )
     print(
@@ -85,8 +86,10 @@ def main() -> None:
         max_iter=model_cfg["max_iter"],
         learning_rate=model_cfg["learning_rate"],
         max_depth=model_cfg["max_depth"],
+        max_leaf_nodes=model_cfg.get("max_leaf_nodes", 31),
         min_samples_leaf=model_cfg["min_samples_leaf"],
         l2_regularization=model_cfg["l2_regularization"],
+        class_weight=model_cfg.get("class_weight"),
         random_state=model_cfg["random_state"],
     )
     clf.fit(X_train, y_train)

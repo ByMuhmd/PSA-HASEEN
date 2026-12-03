@@ -45,12 +45,12 @@ export function EvaluationDashboard() {
       <h2 className="details-heading">Measured ML &amp; Cross-Source Results</h2>
       <div className="stats-grid">
         <div className="stat-item">
-          <dt>RockYou Accuracy</dt>
-          <dd>87.32%</dd>
+          <dt>Merged Accuracy (160k test)</dt>
+          <dd>94.37%</dd>
         </div>
         <div className="stat-item">
           <dt>Weighted F1</dt>
-          <dd>0.8430</dd>
+          <dd>0.9332</dd>
         </div>
         <div className="stat-item">
           <dt>Cross-Source Drift</dt>

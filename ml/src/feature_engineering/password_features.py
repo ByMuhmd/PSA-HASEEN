@@ -151,7 +151,7 @@ def extract_password_features(password: str) -> List[float]:
     starts_upper_ends_digit = float(("A" <= password[0] <= "Z") and ("0" <= password[-1] <= "9"))
 
     ends_with_year = 0.0
-    if n >= 4 and password[-4:].isdigit():
+    if n >= 4 and password[-4:].isascii() and password[-4:].isdigit():
         year_val = int(password[-4:])
         if 1950 <= year_val <= 2030:
             ends_with_year = 1.0

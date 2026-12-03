@@ -161,12 +161,12 @@ export function BreachCheckView({
           <li className="status-item-row">
             <Database size={18} className="icon-teal" aria-hidden="true" />
             <div className="status-item-body">
-              <strong>RockYou Top 1M Index (SHA-1 Hash)</strong>
+              <strong>Top 2M Merged Index (SHA-1 Hash)</strong>
               <span>
                 {mlPrediction
                   ? mlPrediction.is_leaked
-                    ? 'Matched in top 1,000,000 RockYou breaches'
-                    : 'Not in top 1,000,000 index'
+                    ? 'Matched in top 2,000,000 leaked passwords'
+                    : 'Not in top 2,000,000 index'
                   : 'Skipped (Local-Only mode or offline)'}
               </span>
             </div>

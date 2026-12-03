@@ -31,7 +31,7 @@ _SEPARATORS = ["-", "_", ".", "!", "#", "$", "%", "@", "&", "+"]
 
 def load_rockyou_dataset(
     rockyou_path: str | Path,
-    max_rows: int = 2_000_000,
+    max_rows: int | None = None,
 ) -> pd.DataFrame:
     """Load newline-delimited RockYou passwords ordered by frequency rank."""
     passwords: list[str] = []
@@ -46,10 +46,60 @@ def load_rockyou_dataset(
             seen.add(pw)
             passwords.append(pw)
             ranks.append(rank)
-            if len(passwords) >= max_rows:
+            if max_rows is not None and len(passwords) >= max_rows:
                 break
 
     return pd.DataFrame({"password": passwords, "rank": ranks})
+
+
+def load_all_leaked_datasets(
+    common_path: str | Path | None = None,
+    ten_million_path: str | Path | None = None,
+    rockyou_path: str | Path | None = None,
+    max_rockyou_rows: int | None = None,
+) -> pd.DataFrame:
+    """Load and merge all available leaked-password corpora, keeping lowest rank."""
+    frames: list[pd.DataFrame] = []
+
+    if common_path is not None and Path(common_path).exists():
+        common_df = pd.read_csv(
+            common_path,
+            usecols=["password"],
+            dtype={"password": str},
+            keep_default_na=False,
+        )
+        common_df["password"] = common_df["password"].str.strip()
+        common_df = common_df[common_df["password"].str.len() > 0].copy()
+        common_df["rank"] = range(1, len(common_df) + 1)
+        frames.append(common_df[["password", "rank"]])
+
+    if ten_million_path is not None and Path(ten_million_path).exists():
+        ten_m_df = pd.read_csv(
+            ten_million_path,
+            usecols=["rank", "password"],
+            dtype={"password": str},
+            keep_default_na=False,
+        )
+        ten_m_df["password"] = ten_m_df["password"].str.strip()
+        ten_m_df = ten_m_df[ten_m_df["password"].str.len() > 0].copy()
+        ten_m_df["rank"] = (
+            pd.to_numeric(ten_m_df["rank"], errors="coerce")
+            .fillna(1_000_000)
+            .astype(int)
+        )
+        frames.append(ten_m_df[["password", "rank"]])
+
+    if rockyou_path is not None and Path(rockyou_path).exists():
+        frames.append(load_rockyou_dataset(rockyou_path, max_rows=max_rockyou_rows))
+
+    if not frames:
+        raise ValueError("No valid leaked dataset files found.")
+
+    merged = pd.concat(frames, ignore_index=True)
+    merged = merged.sort_values("rank", ascending=True).drop_duplicates(
+        subset=["password"], keep="first"
+    )
+    return merged.reset_index(drop=True)
 
 
 def load_leaked_datasets(
@@ -127,25 +177,26 @@ def build_training_dataset(
     common_path: str | Path | None = None,
     ten_million_path: str | Path | None = None,
     rockyou_path: str | Path | None = None,
-    max_rockyou_rows: int = 2_000_000,
-    leaked_index_limit: int = 1_000_000,
-    leaked_sample_size: int = 150_000,
-    synthetic_medium_size: int = 75_000,
-    synthetic_strong_size: int = 75_000,
+    max_rockyou_rows: int | None = None,
+    leaked_index_limit: int = 2_000_000,
+    leaked_sample_size: int = 400_000,
+    synthetic_medium_size: int = 200_000,
+    synthetic_strong_size: int = 200_000,
+    very_weak_rank_cutoff: int = 25_000,
     random_seed: int = 42,
 ) -> Tuple[pd.DataFrame, set[str]]:
-    """Create a labeled multi-class dataset from leaked passwords and synthetic controls."""
-    if rockyou_path is not None:
-        merged_leaked = load_rockyou_dataset(rockyou_path, max_rows=max_rockyou_rows)
-    elif common_path is not None and ten_million_path is not None:
-        merged_leaked = load_leaked_datasets(common_path, ten_million_path)
-    else:
-        raise ValueError("Provide either rockyou_path or both common_path and ten_million_path.")
+    """Create a labeled multi-class dataset from all leaked passwords and synthetic controls."""
+    merged_leaked = load_all_leaked_datasets(
+        common_path=common_path,
+        ten_million_path=ten_million_path,
+        rockyou_path=rockyou_path,
+        max_rockyou_rows=max_rockyou_rows,
+    )
 
     leaked_set = set(merged_leaked["password"].iloc[:leaked_index_limit].tolist())
 
-    very_weak_df = merged_leaked[merged_leaked["rank"] <= 50_000].copy()
-    weak_pool_df = merged_leaked[merged_leaked["rank"] > 50_000].copy()
+    very_weak_df = merged_leaked[merged_leaked["rank"] <= very_weak_rank_cutoff].copy()
+    weak_pool_df = merged_leaked[merged_leaked["rank"] > very_weak_rank_cutoff].copy()
 
     half_leaked = leaked_sample_size // 2
     if len(very_weak_df) > half_leaked:
