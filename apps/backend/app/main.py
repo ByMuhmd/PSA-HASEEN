@@ -6,8 +6,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes.predict import router as predict_router
-from app.services.ml_service import get_predictor
+from .api.routes.predict import router as predict_router
+from .services.ml_service import get_predictor
 
 _default_origins = "http://localhost:5173,http://127.0.0.1:5173"
 ALLOWED_ORIGINS = [

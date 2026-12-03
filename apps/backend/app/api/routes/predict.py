@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from app.schemas.predict import HealthResponse, PredictRequest, PredictResponse
-from app.services.ml_service import get_predictor, predict_password_strength
+from ...schemas.predict import HealthResponse, PredictRequest, PredictResponse
+from ...services.ml_service import get_predictor, predict_password_strength
 
 router = APIRouter(prefix="/api/v1", tags=["ml-inference"])
 

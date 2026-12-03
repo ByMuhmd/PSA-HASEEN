@@ -9,12 +9,11 @@ import gradio as gr
 import uvicorn
 
 ROOT = Path(__file__).resolve().parent
-BACKEND_ROOT = ROOT / "apps" / "backend"
-if str(BACKEND_ROOT) not in sys.path:
-    sys.path.insert(0, str(BACKEND_ROOT))
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-from app.main import app  # noqa: E402
-from app.services.ml_service import predict_password_strength  # noqa: E402
+from apps.backend.app.main import app as fastapi_app  # noqa: E402
+from apps.backend.app.services.ml_service import predict_password_strength  # noqa: E402
 
 
 def demo_predict(password: str) -> dict:
@@ -31,7 +30,7 @@ demo = gr.Interface(
     description="FastAPI endpoints are live at /api/v1/health and /api/v1/predict.",
 )
 
-app = gr.mount_gradio_app(app, demo, path="/")
+app = gr.mount_gradio_app(fastapi_app, demo, path="/")
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=7860, access_log=False)
