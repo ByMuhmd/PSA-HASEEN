@@ -1,17 +1,27 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Code2,
   FileText,
+  RefreshCw,
+  Server,
   Settings,
   ShieldCheck,
   Smile,
+  WifiOff,
+  XCircle,
 } from 'lucide-react';
+import {
+  checkSystemStatus,
+  type SystemStatusReport,
+} from '../services/systemStatusService';
 
 type MoreSection =
   | 'menu'
+  | 'status'
   | 'methodology'
   | 'privacy'
   | 'evaluation'
@@ -30,6 +40,12 @@ const MENU_ITEMS: {
   subtitle: string;
   icon: typeof FileText;
 }[] = [
+  {
+    id: 'status',
+    title: 'System Status',
+    subtitle: 'Check ML API, HIBP v3, PWA offline cache & local engine',
+    icon: Server,
+  },
   {
     id: 'methodology',
     title: 'Analysis & Methodology',
@@ -73,6 +89,23 @@ export function MoreView({
   onToggleAutoCheck,
 }: MoreViewProps) {
   const [section, setSection] = useState<MoreSection>('menu');
+  const [statusReport, setStatusReport] = useState<SystemStatusReport | null>(
+    null,
+  );
+  const [checkingStatus, setCheckingStatus] = useState(false);
+
+  const refreshStatus = useCallback(async () => {
+    setCheckingStatus(true);
+    const report = await checkSystemStatus();
+    setStatusReport(report);
+    setCheckingStatus(false);
+  }, []);
+
+  useEffect(() => {
+    if (section === 'status' || section === 'menu') {
+      void refreshStatus();
+    }
+  }, [section, refreshStatus]);
 
   if (section !== 'menu') {
     const current = MENU_ITEMS.find((m) => m.id === section)!;
@@ -94,6 +127,74 @@ export function MoreView({
         </div>
 
         <div className="glass-card details-card">
+          {section === 'status' && (
+            <>
+              <div className="status-summary-row">
+                <div>
+                  <h2 className="details-heading" style={{ marginBottom: '0.2rem' }}>
+                    {statusReport?.overall === 'all_connected'
+                      ? 'All Systems Connected'
+                      : statusReport?.overall === 'offline'
+                        ? 'Offline Mode Active'
+                        : 'Partial Connectivity'}
+                  </h2>
+                  <p className="model-disclaimer">
+                    {statusReport
+                      ? `Last checked: ${statusReport.checkedAt}`
+                      : 'Checking services…'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => void refreshStatus()}
+                  disabled={checkingStatus}
+                  aria-label="Refresh system status"
+                  title="Refresh status"
+                >
+                  <RefreshCw
+                    size={18}
+                    className={checkingStatus ? 'spin' : ''}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+
+              <ul className="details-list">
+                {statusReport?.components.map((comp) => (
+                  <li key={comp.id} className="status-item-row">
+                    {comp.status === 'connected' ? (
+                      <CheckCircle2
+                        size={19}
+                        className="icon-teal"
+                        aria-hidden="true"
+                      />
+                    ) : comp.status === 'offline' ? (
+                      <WifiOff
+                        size={19}
+                        className="icon-amber"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <XCircle
+                        size={19}
+                        className="icon-amber"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <div className="status-item-body">
+                      <strong>{comp.name}</strong>
+                      <span>{comp.detail}</span>
+                    </div>
+                    <span className={`status-pill pill-${comp.status}`}>
+                      {comp.status}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
           {section === 'methodology' && (
             <>
               <h2 className="details-heading">Hybrid Client-First Pipeline</h2>
@@ -138,7 +239,7 @@ export function MoreView({
                 <li className="details-item">
                   <span>
                     <strong>Strict CSP:</strong> Connects only to{' '}
-                    <code>'self'</code> and{' '}
+                    <code>'self'</code>, our ML API, and{' '}
                     <code>https://api.pwnedpasswords.com</code>.
                   </span>
                 </li>
@@ -190,9 +291,9 @@ export function MoreView({
             <>
               <h2 className="details-heading">Open Architecture</h2>
               <p className="more-copy">
-                Built with React, TypeScript, Vite, Web Workers, and{' '}
-                <code>@zxcvbn-ts/core</code>. No backend server is required for
-                the MVP; shared JSON Schema &amp; TypeScript contracts live in{' '}
+                Built with React, TypeScript, Vite, Web Workers,{' '}
+                <code>@zxcvbn-ts/core</code>, and FastAPI. Shared JSON Schema
+                &amp; TypeScript contracts live in{' '}
                 <code>packages/contracts</code>.
               </p>
             </>
@@ -210,7 +311,7 @@ export function MoreView({
                 />
                 <span className="custom-checkbox-box" aria-hidden="true" />
                 <span className="checkbox-text">
-                  Automatically run k-anonymity breach check on input blur
+                  Automatically run k-anonymity breach check on pause/blur
                 </span>
               </label>
             </>
@@ -232,6 +333,17 @@ export function MoreView({
       <div className="more-menu-list">
         {MENU_ITEMS.map((item) => {
           const Icon = item.icon;
+          const statusBadge =
+            item.id === 'status' && statusReport ? (
+              <span className={`status-pill pill-${statusReport.overall === 'all_connected' ? 'connected' : 'unavailable'}`}>
+                {statusReport.overall === 'all_connected'
+                  ? 'All Connected'
+                  : statusReport.overall === 'offline'
+                    ? 'Offline'
+                    : 'Partial'}
+              </span>
+            ) : null;
+
           return (
             <button
               key={item.id}
@@ -246,6 +358,7 @@ export function MoreView({
                 <strong>{item.title}</strong>
                 <span>{item.subtitle}</span>
               </span>
+              {statusBadge}
               <ChevronRight size={18} className="menu-chevron" aria-hidden="true" />
             </button>
           );

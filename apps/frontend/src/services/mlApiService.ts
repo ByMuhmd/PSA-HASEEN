@@ -1,6 +1,6 @@
 import type { MlPredictionResult } from '../types/assessment';
 
-const ML_API_BASE =
+export const ML_API_BASE =
   import.meta.env.VITE_ML_API_URL?.replace(/^\uFEFF/, '').trim().replace(/\/+$/, '') ||
   'http://127.0.0.1:8000/api/v1';
 
