@@ -7,6 +7,7 @@ import threading
 from pathlib import Path
 
 import gradio as gr
+from fastapi import FastAPI
 
 try:
     import spaces
@@ -47,5 +48,10 @@ if __name__ == "__main__":
     # Preload model before accepting traffic
     get_predictor()
     gradio_app, _, _ = demo.launch(prevent_thread_lock=True)
-    gradio_app.include_router(predict_router)
+
+    # Prepend /api/v1/* routes BEFORE Gradio's catch-all SPA route
+    api_routes_app = FastAPI()
+    api_routes_app.include_router(predict_router)
+    gradio_app.router.routes = api_routes_app.router.routes + gradio_app.router.routes
+
     threading.Event().wait()
