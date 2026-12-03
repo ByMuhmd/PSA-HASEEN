@@ -1,0 +1,32 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache & tests
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Node / Frontend build & test artifacts
+node_modules/
+apps/frontend/node_modules/
+apps/frontend/dist/
+apps/frontend/test-results/
+apps/frontend/playwright-report/
+*.tsbuildinfo
+.env
+.env.local
+
+# Large raw/processed data (keep trained export model for deployment)
+ml/data/raw/*.csv
+ml/data/processed/*.parquet
+ml/data/processed/*.csv
+ml/models/checkpoints/*.joblib
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

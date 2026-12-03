@@ -1,0 +1,28 @@
+{
+  "datasets": {
+    "rockyou_path": "C:\\Users\\Muhmd\\Downloads\\archive\\rockyou.txt",
+    "max_rockyou_rows": 2000000,
+    "leaked_index_limit": 1000000
+  },
+  "sampling": {
+    "random_seed": 42,
+    "leaked_sample_size": 200000,
+    "synthetic_medium_size": 100000,
+    "synthetic_strong_size": 100000,
+    "test_size": 0.2
+  },
+  "model": {
+    "algorithm": "HistGradientBoostingClassifier",
+    "max_iter": 250,
+    "learning_rate": 0.08,
+    "max_depth": 8,
+    "min_samples_leaf": 30,
+    "l2_regularization": 0.1,
+    "random_state": 42
+  },
+  "outputs": {
+    "processed_dir": "ml/data/processed",
+    "model_export_path": "ml/models/exports/password_strength_model.joblib",
+    "metrics_path": "ml/models/exports/training_metrics.json"
+  }
+}

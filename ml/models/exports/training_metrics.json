@@ -1,0 +1,110 @@
+{
+  "accuracy": 0.8732,
+  "f1_macro": 0.7642,
+  "f1_weighted": 0.843,
+  "precision_weighted": 0.8557,
+  "recall_weighted": 0.8732,
+  "classification_report": {
+    "very_weak": {
+      "precision": 0.5811563169164882,
+      "recall": 0.1357,
+      "f1-score": 0.22002432103769762,
+      "support": 10000.0
+    },
+    "weak": {
+      "precision": 0.7638309739449152,
+      "recall": 0.9586333333333333,
+      "f1-score": 0.8502165526008485,
+      "support": 30000.0
+    },
+    "medium": {
+      "precision": 0.9865573934336115,
+      "recall": 0.9871,
+      "f1-score": 0.9868286221289145,
+      "support": 20000.0
+    },
+    "strong": {
+      "precision": 0.9998500224966255,
+      "recall": 1.0,
+      "f1-score": 0.9999250056245782,
+      "support": 20000.0
+    },
+    "accuracy": 0.873225,
+    "macro avg": {
+      "precision": 0.8328486766979101,
+      "recall": 0.7703583333333334,
+      "f1-score": 0.7642486253480097,
+      "support": 80000.0
+    },
+    "weighted avg": {
+      "precision": 0.8556830088264633,
+      "recall": 0.873225,
+      "f1-score": 0.8430226542934037,
+      "support": 80000.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      1357,
+      8634,
+      9,
+      0
+    ],
+    [
+      978,
+      28759,
+      260,
+      3
+    ],
+    [
+      0,
+      258,
+      19742,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      20000
+    ]
+  ],
+  "labels": [
+    "very_weak",
+    "weak",
+    "medium",
+    "strong"
+  ],
+  "test_samples": 80000,
+  "total_leaked_indexed": 1000000,
+  "train_samples": 320000,
+  "feature_count": 25,
+  "feature_names": [
+    "length",
+    "num_lower",
+    "num_upper",
+    "num_digits",
+    "num_special",
+    "ratio_lower",
+    "ratio_upper",
+    "ratio_digits",
+    "ratio_special",
+    "char_classes",
+    "unique_chars",
+    "unique_ratio",
+    "shannon_entropy_bits",
+    "max_consecutive_repeat",
+    "max_digit_run",
+    "max_alpha_run",
+    "sequential_digit_runs",
+    "sequential_alpha_runs",
+    "keyboard_walk_hits",
+    "starts_upper_ends_digit",
+    "ends_with_year",
+    "digit_only",
+    "alpha_only",
+    "leet_count",
+    "char_class_transitions"
+  ],
+  "total_runtime_seconds": 58.55
+}

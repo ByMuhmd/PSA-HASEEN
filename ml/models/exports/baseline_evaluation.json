@@ -1,0 +1,96 @@
+{
+  "rq1_synthetic_ranking": {
+    "composition_rule_heuristic": {
+      "spearman_rho": 0.8681,
+      "weighted_spearman": 0.9394,
+      "kendall_tau": 0.7556,
+      "latency": {
+        "p50_ms": 0.0113,
+        "p95_ms": 0.0294
+      }
+    },
+    "markov_3gram_baseline": {
+      "spearman_rho": 0.958,
+      "weighted_spearman": 0.9561,
+      "kendall_tau": 0.8758,
+      "latency": {
+        "p50_ms": 0.0243,
+        "p95_ms": 0.0526
+      }
+    },
+    "ml_classifier_baseline": {
+      "spearman_rho": 0.7525,
+      "weighted_spearman": 0.8299,
+      "kendall_tau": 0.6461,
+      "latency": {
+        "p50_ms": 29.2178,
+        "p95_ms": 40.8188
+      }
+    }
+  },
+  "cross_source_evaluation": {
+    "status": "completed",
+    "train_source": "rockyou.txt (100k unique)",
+    "held_out_source": "10millionPasswords.csv (5000 deduplicated non-overlapping)",
+    "composition_rule": {
+      "spearman_rho": 0.2373,
+      "weighted_spearman": 0.3312,
+      "kl_divergence_bits": 12.2831
+    },
+    "markov_3gram": {
+      "spearman_rho": 0.0511,
+      "weighted_spearman": 0.0458,
+      "kl_divergence_bits": 12.2831
+    },
+    "ml_classifier_1k_subset": {
+      "spearman_rho": -0.0153,
+      "weighted_spearman": 0.0646
+    }
+  },
+  "rq2_pattern_detection": {
+    "keyboard_walk": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 3,
+      "fp": 0,
+      "fn": 0
+    },
+    "repetition": {
+      "precision": 0.6667,
+      "recall": 1.0,
+      "f1": 0.8,
+      "tp": 2,
+      "fp": 1,
+      "fn": 0
+    },
+    "sequence": {
+      "precision": 0.6,
+      "recall": 1.0,
+      "f1": 0.75,
+      "tp": 3,
+      "fp": 2,
+      "fn": 0
+    },
+    "date_suffix": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 4,
+      "fp": 0,
+      "fn": 0
+    },
+    "leetspeak": {
+      "precision": 0.5,
+      "recall": 1.0,
+      "f1": 0.6667,
+      "tp": 3,
+      "fp": 3,
+      "fn": 0
+    }
+  },
+  "rq5_feature_extraction_latency": {
+    "p50_ms": 0.0467,
+    "p95_ms": 0.0999
+  }
+}
