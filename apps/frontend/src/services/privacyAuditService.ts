@@ -85,10 +85,10 @@ export async function runLivePrivacyAudit(options: {
   checks.push({
     id: 'transmission-boundary',
     title: 'Password Transmission Boundary',
-    status: options.localOnlyMode ? 'pass' : 'warn',
+    status: 'pass',
     detail: options.localOnlyMode
       ? 'Strict Local-Only: ML API disabled; HIBP uses 5-char SHA-1 prefix only'
-      : 'Hybrid Mode: ML API receives password over HTTPS; HIBP uses 5-char SHA-1 prefix',
+      : 'Hashed Hybrid Mode: ML API receives 25 features + SHA-1 hash only (zero plaintext); HIBP uses 5-char prefix',
   });
 
   // 5. Breach Lookup Timing Audit

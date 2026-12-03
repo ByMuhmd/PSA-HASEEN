@@ -1,9 +1,15 @@
 import type { MlPredictionResult } from '../types/assessment';
+import { extractPasswordFeatures } from './featureExtractor';
+import { sha1HexUpper } from './hibpService';
 
 export const ML_API_BASE =
   import.meta.env.VITE_ML_API_URL?.replace(/^\uFEFF/, '').trim().replace(/\/+$/, '') ||
   'http://127.0.0.1:8000/api/v1';
 
+/**
+ * Sends ONLY the 25 extracted numeric features + SHA-1 hash to the ML backend
+ * (/predict-hashed) so the raw plaintext password never leaves the browser.
+ */
 export async function predictWithMlModel(
   password: string,
   signal?: AbortSignal,
@@ -11,10 +17,13 @@ export async function predictWithMlModel(
   if (!password) return null;
 
   try {
-    const response = await fetch(`${ML_API_BASE}/predict`, {
+    const features = extractPasswordFeatures(password);
+    const sha1_hash = await sha1HexUpper(password);
+
+    const response = await fetch(`${ML_API_BASE}/predict-hashed`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password }),
+      body: JSON.stringify({ features, sha1_hash }),
       signal,
     });
 

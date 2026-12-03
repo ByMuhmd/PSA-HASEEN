@@ -24,6 +24,10 @@ import {
   checkSystemStatus,
   type SystemStatusReport,
 } from '../services/systemStatusService';
+import { DeveloperPlayground } from './more/DeveloperPlayground';
+import { EvaluationDashboard } from './more/EvaluationDashboard';
+import { MethodologyInspector } from './more/MethodologyInspector';
+import { UsabilityStudyTool } from './more/UsabilityStudyTool';
 
 type MoreSection =
   | 'menu'
@@ -42,6 +46,12 @@ interface MoreViewProps {
   onToggleLocalOnly: (enabled: boolean) => void;
   hasActivePassword: boolean;
   onPurgeAll: () => void;
+  clipboardClearSeconds: number;
+  onChangeClipboardClear: (seconds: number) => void;
+  defaultGenMode: 'random' | 'passphrase';
+  onChangeDefaultGenMode: (mode: 'random' | 'passphrase') => void;
+  defaultGenLength: number;
+  onChangeDefaultGenLength: (len: number) => void;
 }
 
 const MENU_ITEMS: {
@@ -57,39 +67,39 @@ const MENU_ITEMS: {
     icon: Server,
   },
   {
-    id: 'methodology',
-    title: 'Analysis & Methodology',
-    subtitle: 'Learn how we analyze passwords locally',
-    icon: FileText,
-  },
-  {
     id: 'privacy',
     title: 'Privacy Audit & Controls',
     subtitle: 'Run live privacy checks & manage Local-Only mode',
     icon: ShieldCheck,
   },
   {
+    id: 'methodology',
+    title: 'Analysis & Methodology',
+    subtitle: 'Live hashed pipeline & 25-feature inspector',
+    icon: FileText,
+  },
+  {
     id: 'evaluation',
     title: 'Evaluation Dashboard',
-    subtitle: 'View measured model & baseline metrics',
+    subtitle: 'Measured metrics & live device latency benchmark',
     icon: Activity,
   },
   {
     id: 'usability',
     title: 'Usability Study',
-    subtitle: 'SUS & comprehension protocol',
+    subtitle: 'Interactive SUS calculator with SHA-256 session export',
     icon: Smile,
   },
   {
     id: 'developers',
     title: 'Developers',
-    subtitle: 'Client-first architecture & contracts',
+    subtitle: 'Interactive /predict-hashed API playground',
     icon: Code2,
   },
   {
     id: 'settings',
     title: 'Settings',
-    subtitle: 'Customize your breach-check preference',
+    subtitle: 'Clipboard auto-clear, generator defaults & privacy mode',
     icon: Settings,
   },
 ];
@@ -101,6 +111,12 @@ export function MoreView({
   onToggleLocalOnly,
   hasActivePassword,
   onPurgeAll,
+  clipboardClearSeconds,
+  onChangeClipboardClear,
+  defaultGenMode,
+  onChangeDefaultGenMode,
+  defaultGenLength,
+  onChangeDefaultGenLength,
 }: MoreViewProps) {
   const [section, setSection] = useState<MoreSection>('menu');
   const [statusReport, setStatusReport] = useState<SystemStatusReport | null>(
@@ -235,28 +251,6 @@ export function MoreView({
             </>
           )}
 
-          {section === 'methodology' && (
-            <>
-              <h2 className="details-heading">Hybrid Client-First Pipeline</h2>
-              <p className="more-copy">
-                1. <strong>zxcvbn-style Decomposition</strong> runs in a Web
-                Worker to estimate guess rank (<code>guessesLog10</code>) across
-                ranked dictionaries, spatial keyboard graphs, dates, sequences,
-                and repetitions.
-              </p>
-              <p className="more-copy">
-                2. <strong>Independent Explainable Detectors</strong> surface up
-                to 3 human-readable reasons (keyboard walks, leetspeak, date
-                suffixes) without applying duplicate numeric penalties.
-              </p>
-              <p className="more-copy">
-                3. <strong>Calibrated Thresholds</strong>: Very weak (&lt;
-                10^4), Weak (10^4–10^6), Fair (10^6–10^10), Strong (&gt;=
-                10^10).
-              </p>
-            </>
-          )}
-
           {section === 'privacy' && (
             <>
               <div className="status-summary-row">
@@ -361,73 +355,100 @@ export function MoreView({
             </>
           )}
 
-          {section === 'evaluation' && (
-            <>
-              <h2 className="details-heading">Measured Research Baselines</h2>
-              <p className="more-copy">
-                ML Classifier (<code>HistGradientBoostingClassifier</code>,
-                trained on 400k stratified rows from RockYou + synthetic
-                controls):
-              </p>
-              <div className="stats-grid">
-                <div className="stat-item">
-                  <dt>Accuracy (held-out)</dt>
-                  <dd>87.32%</dd>
-                </div>
-                <div className="stat-item">
-                  <dt>Weighted F1</dt>
-                  <dd>0.8430</dd>
-                </div>
-                <div className="stat-item">
-                  <dt>Frontend Unit Tests</dt>
-                  <dd>22 / 22 Passing</dd>
-                </div>
-              </div>
-              <p className="model-disclaimer">
-                Note: Prior-study figures in the literature review are not
-                transferred; only measured project outputs are shown here.
-              </p>
-            </>
-          )}
-
-          {section === 'usability' && (
-            <>
-              <h2 className="details-heading">Usability Evaluation Protocol</h2>
-              <p className="more-copy">
-                Planned evaluation measures System Usability Scale (SUS), task
-                completion rate, time-on-task, and comprehension of pattern
-                explanations vs. composition-rule-only meters.
-              </p>
-            </>
-          )}
-
-          {section === 'developers' && (
-            <>
-              <h2 className="details-heading">Open Architecture</h2>
-              <p className="more-copy">
-                Built with React, TypeScript, Vite, Web Workers,{' '}
-                <code>@zxcvbn-ts/core</code>, and FastAPI. Shared JSON Schema
-                &amp; TypeScript contracts live in{' '}
-                <code>packages/contracts</code>.
-              </p>
-            </>
-          )}
+          {section === 'methodology' && <MethodologyInspector />}
+          {section === 'evaluation' && <EvaluationDashboard />}
+          {section === 'usability' && <UsabilityStudyTool />}
+          {section === 'developers' && <DeveloperPlayground />}
 
           {section === 'settings' && (
             <>
-              <h2 className="details-heading">Breach Check Preferences</h2>
-              <label className="checkbox-row">
+              <h2 className="details-heading">Security &amp; Generator Settings</h2>
+
+              <div className="checkbox-stack">
+                <label className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={localOnlyMode}
+                    onChange={(e) => onToggleLocalOnly(e.target.checked)}
+                    className="custom-checkbox-input"
+                  />
+                  <span className="custom-checkbox-box" aria-hidden="true" />
+                  <span className="checkbox-text">
+                    Strict Local-Only Mode (disable remote ML API)
+                  </span>
+                </label>
+
+                <label className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={autoCheckOnBlur}
+                    onChange={(e) => onToggleAutoCheck(e.target.checked)}
+                    className="custom-checkbox-input"
+                  />
+                  <span className="custom-checkbox-box" aria-hidden="true" />
+                  <span className="checkbox-text">
+                    Auto-check HIBP k-anonymity on pause/blur
+                  </span>
+                </label>
+              </div>
+
+              <div className="settings-field">
+                <label htmlFor="clipboard-timer" className="field-label">
+                  Clipboard Auto-Clear After Copy
+                </label>
+                <select
+                  id="clipboard-timer"
+                  value={clipboardClearSeconds}
+                  onChange={(e) =>
+                    onChangeClipboardClear(Number(e.target.value))
+                  }
+                  className="glass-select"
+                >
+                  <option value={0}>Off (Manual)</option>
+                  <option value={15}>15 seconds</option>
+                  <option value={30}>30 seconds (Recommended)</option>
+                  <option value={60}>60 seconds</option>
+                </select>
+              </div>
+
+              <div className="settings-field">
+                <label htmlFor="default-gen-mode" className="field-label">
+                  Default Generator Mode
+                </label>
+                <select
+                  id="default-gen-mode"
+                  value={defaultGenMode}
+                  onChange={(e) =>
+                    onChangeDefaultGenMode(
+                      e.target.value as 'random' | 'passphrase',
+                    )
+                  }
+                  className="glass-select"
+                >
+                  <option value="random">Random Characters</option>
+                  <option value="passphrase">Passphrase (4+ Words)</option>
+                </select>
+              </div>
+
+              <div className="settings-field">
+                <div className="slider-header">
+                  <label htmlFor="default-gen-len" className="field-label">
+                    Default Random Password Length
+                  </label>
+                  <strong className="slider-value">{defaultGenLength}</strong>
+                </div>
                 <input
-                  type="checkbox"
-                  checked={autoCheckOnBlur}
-                  onChange={(e) => onToggleAutoCheck(e.target.checked)}
-                  className="custom-checkbox-input"
+                  id="default-gen-len"
+                  type="range"
+                  min={10}
+                  max={32}
+                  value={defaultGenLength}
+                  onChange={(e) =>
+                    onChangeDefaultGenLength(Number(e.target.value))
+                  }
+                  className="range-slider"
                 />
-                <span className="custom-checkbox-box" aria-hidden="true" />
-                <span className="checkbox-text">
-                  Automatically run k-anonymity breach check on pause/blur
-                </span>
-              </label>
+              </div>
             </>
           )}
         </div>
@@ -449,7 +470,13 @@ export function MoreView({
           const Icon = item.icon;
           const statusBadge =
             item.id === 'status' && statusReport ? (
-              <span className={`status-pill pill-${statusReport.overall === 'all_connected' ? 'connected' : 'unavailable'}`}>
+              <span
+                className={`status-pill pill-${
+                  statusReport.overall === 'all_connected'
+                    ? 'connected'
+                    : 'unavailable'
+                }`}
+              >
                 {statusReport.overall === 'all_connected'
                   ? 'All Connected'
                   : statusReport.overall === 'offline'

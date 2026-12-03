@@ -47,3 +47,20 @@ def test_predict_strong_passphrase():
     assert data["strength_label"] == "strong"
     assert data["is_leaked"] is False
     assert data["strength_score"] > 80.0
+
+
+def test_predict_hashed_zero_plaintext():
+    import hashlib
+    from ml.src.feature_engineering.password_features import extract_password_features
+
+    pw = "123456"
+    feats = extract_password_features(pw)
+    sha1 = hashlib.sha1(pw.encode("utf-8")).hexdigest().upper()
+    resp = client.post(
+        "/api/v1/predict-hashed",
+        json={"features": feats, "sha1_hash": sha1},
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["strength_label"] in {"very_weak", "weak"}
+    assert data["is_leaked"] is True

@@ -8,15 +8,21 @@ import {
 } from '../services/passwordGenerator';
 
 interface PasswordGeneratorViewProps {
+  defaultMode?: 'random' | 'passphrase';
+  defaultLength?: number;
+  clipboardClearSeconds?: number;
   onUseInChecker?: (generated: string) => void;
 }
 
 export function PasswordGeneratorView({
+  defaultMode = 'random',
+  defaultLength = 16,
+  clipboardClearSeconds = 30,
   onUseInChecker,
 }: PasswordGeneratorViewProps) {
-  const [mode, setMode] = useState<'random' | 'passphrase'>('random');
+  const [mode, setMode] = useState<'random' | 'passphrase'>(defaultMode);
   const [randomOpts, setRandomOpts] = useState<RandomGeneratorOptions>({
-    length: 16,
+    length: defaultLength,
     uppercase: true,
     lowercase: true,
     numbers: true,
@@ -29,7 +35,19 @@ export function PasswordGeneratorView({
   });
 
   const [generated, setGenerated] = useState<string>(() =>
-    generateRandomPassword(randomOpts),
+    defaultMode === 'random'
+      ? generateRandomPassword({
+          length: defaultLength,
+          uppercase: true,
+          lowercase: true,
+          numbers: true,
+          symbols: true,
+        })
+      : generatePassphrase({
+          wordCount: 4,
+          separator: '-',
+          capitalize: false,
+        }),
   );
   const [copiedModalOpen, setCopiedModalOpen] = useState(false);
 
@@ -54,6 +72,11 @@ export function PasswordGeneratorView({
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(generated);
+        if (clipboardClearSeconds > 0) {
+          setTimeout(() => {
+            void navigator.clipboard?.writeText('').catch(() => {});
+          }, clipboardClearSeconds * 1000);
+        }
       }
       setCopiedModalOpen(true);
     } catch {
@@ -250,8 +273,10 @@ export function PasswordGeneratorView({
               Password Copied!
             </h2>
             <p className="modal-body">
-              Your password has been copied to clipboard. Clear your clipboard
-              after pasting it into your password manager.
+              Your password has been copied to clipboard.
+              {clipboardClearSeconds > 0
+                ? ` Auto-clear scheduled in ${clipboardClearSeconds}s.`
+                : ' Clear your clipboard after pasting it.'}
             </p>
             <button
               type="button"

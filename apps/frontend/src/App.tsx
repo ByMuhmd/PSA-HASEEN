@@ -27,6 +27,9 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('checker');
   const [checkerView, setCheckerView] = useState<CheckerSubView>('home');
+  const [clipboardClearSeconds, setClipboardClearSeconds] = useState<number>(30);
+  const [defaultGenMode, setDefaultGenMode] = useState<'random' | 'passphrase'>('random');
+  const [defaultGenLength, setDefaultGenLength] = useState<number>(16);
 
   const handleOpenBreachCheck = () => {
     setActiveTab('checker');
@@ -92,6 +95,9 @@ export function App() {
 
         {activeTab === 'generator' && (
           <PasswordGeneratorView
+            defaultMode={defaultGenMode}
+            defaultLength={defaultGenLength}
+            clipboardClearSeconds={clipboardClearSeconds}
             onUseInChecker={handleUseGeneratedInChecker}
           />
         )}
@@ -104,6 +110,12 @@ export function App() {
             onToggleLocalOnly={setLocalOnlyMode}
             hasActivePassword={Boolean(password)}
             onPurgeAll={clearAll}
+            clipboardClearSeconds={clipboardClearSeconds}
+            onChangeClipboardClear={setClipboardClearSeconds}
+            defaultGenMode={defaultGenMode}
+            onChangeDefaultGenMode={setDefaultGenMode}
+            defaultGenLength={defaultGenLength}
+            onChangeDefaultGenLength={setDefaultGenLength}
           />
         )}
       </main>
