@@ -11,9 +11,15 @@ import {
   Settings,
   ShieldCheck,
   Smile,
+  Trash2,
   WifiOff,
   XCircle,
 } from 'lucide-react';
+import {
+  purgeBrowserPrivacyData,
+  runLivePrivacyAudit,
+  type PrivacyAuditReport,
+} from '../services/privacyAuditService';
 import {
   checkSystemStatus,
   type SystemStatusReport,
@@ -32,6 +38,10 @@ type MoreSection =
 interface MoreViewProps {
   autoCheckOnBlur: boolean;
   onToggleAutoCheck: (enabled: boolean) => void;
+  localOnlyMode: boolean;
+  onToggleLocalOnly: (enabled: boolean) => void;
+  hasActivePassword: boolean;
+  onPurgeAll: () => void;
 }
 
 const MENU_ITEMS: {
@@ -54,8 +64,8 @@ const MENU_ITEMS: {
   },
   {
     id: 'privacy',
-    title: 'Privacy Audit',
-    subtitle: 'Inspect our zero-telemetry & k-anonymity boundary',
+    title: 'Privacy Audit & Controls',
+    subtitle: 'Run live privacy checks & manage Local-Only mode',
     icon: ShieldCheck,
   },
   {
@@ -87,12 +97,20 @@ const MENU_ITEMS: {
 export function MoreView({
   autoCheckOnBlur,
   onToggleAutoCheck,
+  localOnlyMode,
+  onToggleLocalOnly,
+  hasActivePassword,
+  onPurgeAll,
 }: MoreViewProps) {
   const [section, setSection] = useState<MoreSection>('menu');
   const [statusReport, setStatusReport] = useState<SystemStatusReport | null>(
     null,
   );
   const [checkingStatus, setCheckingStatus] = useState(false);
+  const [privacyReport, setPrivacyReport] = useState<PrivacyAuditReport | null>(
+    null,
+  );
+  const [purgedNotice, setPurgedNotice] = useState(false);
 
   const refreshStatus = useCallback(async () => {
     setCheckingStatus(true);
@@ -101,11 +119,33 @@ export function MoreView({
     setCheckingStatus(false);
   }, []);
 
+  const refreshPrivacyAudit = useCallback(
+    async (nextHasPw = hasActivePassword) => {
+      const report = await runLivePrivacyAudit({
+        localOnlyMode,
+        autoBreachCheck: autoCheckOnBlur,
+        hasActivePassword: nextHasPw,
+      });
+      setPrivacyReport(report);
+    },
+    [autoCheckOnBlur, hasActivePassword, localOnlyMode],
+  );
+
   useEffect(() => {
     if (section === 'status' || section === 'menu') {
       void refreshStatus();
     }
-  }, [section, refreshStatus]);
+    if (section === 'privacy') {
+      void refreshPrivacyAudit();
+    }
+  }, [section, refreshStatus, refreshPrivacyAudit]);
+
+  const handlePurgeAndReaudit = () => {
+    purgeBrowserPrivacyData();
+    onPurgeAll();
+    setPurgedNotice(true);
+    void refreshPrivacyAudit(false);
+  };
 
   if (section !== 'menu') {
     const current = MENU_ITEMS.find((m) => m.id === section)!;
@@ -219,31 +259,105 @@ export function MoreView({
 
           {section === 'privacy' && (
             <>
-              <h2 className="details-heading">Zero-Telemetry Boundary</h2>
+              <div className="status-summary-row">
+                <div>
+                  <h2 className="details-heading" style={{ marginBottom: '0.2rem' }}>
+                    Live Privacy Audit ({privacyReport?.score ?? '…'})
+                  </h2>
+                  <p className="model-disclaimer">
+                    {privacyReport
+                      ? `Audited at ${privacyReport.checkedAt}`
+                      : 'Running live browser & policy checks…'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => void refreshPrivacyAudit()}
+                  aria-label="Re-run privacy audit"
+                  title="Re-run privacy audit"
+                >
+                  <RefreshCw size={18} aria-hidden="true" />
+                </button>
+              </div>
+
               <ul className="details-list">
-                <li className="details-item">
-                  <span>
-                    <strong>Volatile memory only:</strong> Passwords are never
-                    written to localStorage, cookies, or logs, and are cleared on
-                    reset/pagehide.
-                  </span>
-                </li>
-                <li className="details-item">
-                  <span>
-                    <strong>k-Anonymity lookup:</strong> Only the first 5 hex
-                    characters of SHA-1(UTF-8(password)) are sent to{' '}
-                    <code>api.pwnedpasswords.com/range/</code> with{' '}
-                    <code>Add-Padding: true</code>.
-                  </span>
-                </li>
-                <li className="details-item">
-                  <span>
-                    <strong>Strict CSP:</strong> Connects only to{' '}
-                    <code>'self'</code>, our ML API, and{' '}
-                    <code>https://api.pwnedpasswords.com</code>.
-                  </span>
-                </li>
+                {privacyReport?.checks.map((chk) => (
+                  <li key={chk.id} className="status-item-row">
+                    {chk.status === 'pass' ? (
+                      <CheckCircle2
+                        size={19}
+                        className="icon-teal"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <XCircle
+                        size={19}
+                        className="icon-amber"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <div className="status-item-body">
+                      <strong>{chk.title}</strong>
+                      <span>{chk.detail}</span>
+                    </div>
+                    <span
+                      className={`status-pill ${
+                        chk.status === 'pass' ? 'pill-connected' : 'pill-unavailable'
+                      }`}
+                    >
+                      {chk.status}
+                    </span>
+                  </li>
+                ))}
               </ul>
+
+              <div className="details-group" style={{ marginTop: '0.5rem' }}>
+                <h3 className="details-heading">Privacy Controls</h3>
+                <div className="checkbox-stack">
+                  <label className="checkbox-row">
+                    <input
+                      type="checkbox"
+                      checked={localOnlyMode}
+                      onChange={(e) => onToggleLocalOnly(e.target.checked)}
+                      className="custom-checkbox-input"
+                    />
+                    <span className="custom-checkbox-box" aria-hidden="true" />
+                    <span className="checkbox-text">
+                      Strict Local-Only Mode (disable ML API; 100% in-browser)
+                    </span>
+                  </label>
+
+                  <label className="checkbox-row">
+                    <input
+                      type="checkbox"
+                      checked={autoCheckOnBlur}
+                      onChange={(e) => onToggleAutoCheck(e.target.checked)}
+                      className="custom-checkbox-input"
+                    />
+                    <span className="custom-checkbox-box" aria-hidden="true" />
+                    <span className="checkbox-text">
+                      Auto-check HIBP k-anonymity on pause/blur
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-glass-secondary"
+                onClick={handlePurgeAndReaudit}
+              >
+                <Trash2 size={17} aria-hidden="true" />
+                <span>Purge Transient State &amp; Storage</span>
+              </button>
+
+              {purgedNotice && (
+                <p className="helper-note" role="status">
+                  Cleared volatile password state, localStorage, and
+                  sessionStorage, and re-ran audit.
+                </p>
+              )}
             </>
           )}
 

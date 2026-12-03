@@ -28,6 +28,7 @@ function mapMlLabelToCategory(
 export function usePasswordAdvisor() {
   const [password, setPasswordState] = useState<string>('');
   const [autoCheckOnBlur, setAutoCheckOnBlur] = useState<boolean>(true);
+  const [localOnlyMode, setLocalOnlyModeState] = useState<boolean>(false);
   const [assessment, setAssessment] =
     useState<PasswordAssessmentResult>(EMPTY_RESULT);
   const [breach, setBreach] = useState<BreachCheckResult>(INITIAL_BREACH_STATE);
@@ -139,16 +140,18 @@ export function usePasswordAdvisor() {
         setAssessment(evaluatePassword(nextPassword));
       }
 
-      // Query local trained ML backend (debounced 150ms)
-      mlTimerRef.current = setTimeout(() => {
-        const controller = new AbortController();
-        mlAbortRef.current = controller;
-        void predictWithMlModel(nextPassword, controller.signal).then((res) => {
-          if (passwordRef.current === nextPassword && res) {
-            setMlPrediction(res);
-          }
-        });
-      }, 150);
+      // Query local trained ML backend (debounced 150ms) unless Local-Only Mode is active
+      if (!localOnlyMode) {
+        mlTimerRef.current = setTimeout(() => {
+          const controller = new AbortController();
+          mlAbortRef.current = controller;
+          void predictWithMlModel(nextPassword, controller.signal).then((res) => {
+            if (passwordRef.current === nextPassword && res) {
+              setMlPrediction(res);
+            }
+          });
+        }, 150);
+      }
 
       // Automatically run k-anonymity breach check after typing pauses (650ms debounce)
       if (autoCheckOnBlur) {
@@ -162,8 +165,26 @@ export function usePasswordAdvisor() {
         }, 650);
       }
     },
-    [autoCheckOnBlur, runBreachCheckFor],
+    [autoCheckOnBlur, localOnlyMode, runBreachCheckFor],
   );
+
+  const setLocalOnlyMode = useCallback((enabled: boolean) => {
+    setLocalOnlyModeState(enabled);
+    mlAbortRef.current?.abort();
+    if (mlTimerRef.current) clearTimeout(mlTimerRef.current);
+    if (enabled) {
+      setMlPrediction(null);
+    } else if (passwordRef.current) {
+      const current = passwordRef.current;
+      const controller = new AbortController();
+      mlAbortRef.current = controller;
+      void predictWithMlModel(current, controller.signal).then((res) => {
+        if (passwordRef.current === current && res) {
+          setMlPrediction(res);
+        }
+      });
+    }
+  }, []);
 
   const handleInputBlur = useCallback(() => {
     if (
@@ -204,6 +225,8 @@ export function usePasswordAdvisor() {
     assessment: combinedResult,
     autoCheckOnBlur,
     setAutoCheckOnBlur,
+    localOnlyMode,
+    setLocalOnlyMode,
     runBreachCheck,
     handleInputBlur,
   };

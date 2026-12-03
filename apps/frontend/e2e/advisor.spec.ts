@@ -109,5 +109,6 @@ test.describe('Password Security Advisor — E2E, Privacy (RQ3) & Latency (RQ5)'
     await expect(
       page.getByRole('heading', { name: /privacy audit/i }),
     ).toBeVisible();
+    await expect(page.getByText(/Live Privacy Audit/i)).toBeVisible();
   });
 });
