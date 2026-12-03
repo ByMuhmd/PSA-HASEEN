@@ -16,11 +16,9 @@ import type { PasswordAssessmentResult } from '../types/assessment';
 interface CheckerViewProps {
   password: string;
   assessment: PasswordAssessmentResult;
-  autoCheckOnBlur: boolean;
   onPasswordChange: (value: string) => void;
   onInputBlur: () => void;
   onClear: () => void;
-  onToggleAutoCheck: (enabled: boolean) => void;
   onOpenAnalysis: () => void;
   onOpenBreachCheck: () => void;
 }
@@ -35,11 +33,9 @@ const CATEGORY_LABEL: Record<PasswordAssessmentResult['category'], string> = {
 export function CheckerView({
   password,
   assessment,
-  autoCheckOnBlur,
   onPasswordChange,
   onInputBlur,
   onClear,
-  onToggleAutoCheck,
   onOpenAnalysis,
   onOpenBreachCheck,
 }: CheckerViewProps) {
@@ -144,19 +140,6 @@ export function CheckerView({
             <span>Check Breach Exposure (k-Anonymity)</span>
           </button>
         </div>
-
-        <label className="checkbox-row" style={{ marginTop: '0.9rem' }}>
-          <input
-            type="checkbox"
-            checked={autoCheckOnBlur}
-            onChange={(e) => onToggleAutoCheck(e.target.checked)}
-            className="custom-checkbox-input"
-          />
-          <span className="custom-checkbox-box" aria-hidden="true" />
-          <span className="checkbox-text">
-            Automatically check breach exposure after typing pauses or on blur
-          </span>
-        </label>
 
         <p id="password-help" className="helper-note">
           Input stays in volatile browser memory and is cleared on reset or page

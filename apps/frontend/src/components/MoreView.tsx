@@ -48,10 +48,6 @@ interface MoreViewProps {
   onPurgeAll: () => void;
   clipboardClearSeconds: number;
   onChangeClipboardClear: (seconds: number) => void;
-  defaultGenMode: 'random' | 'passphrase';
-  onChangeDefaultGenMode: (mode: 'random' | 'passphrase') => void;
-  defaultGenLength: number;
-  onChangeDefaultGenLength: (len: number) => void;
 }
 
 const MENU_ITEMS: {
@@ -68,8 +64,8 @@ const MENU_ITEMS: {
   },
   {
     id: 'privacy',
-    title: 'Privacy Audit & Controls',
-    subtitle: 'Run live privacy checks & manage Local-Only mode',
+    title: 'Privacy Audit',
+    subtitle: 'Run live privacy checks & purge volatile state',
     icon: ShieldCheck,
   },
   {
@@ -99,7 +95,7 @@ const MENU_ITEMS: {
   {
     id: 'settings',
     title: 'Settings',
-    subtitle: 'Clipboard auto-clear, generator defaults & privacy mode',
+    subtitle: 'Privacy mode, auto-breach & clipboard auto-clear',
     icon: Settings,
   },
 ];
@@ -113,10 +109,6 @@ export function MoreView({
   onPurgeAll,
   clipboardClearSeconds,
   onChangeClipboardClear,
-  defaultGenMode,
-  onChangeDefaultGenMode,
-  defaultGenLength,
-  onChangeDefaultGenLength,
 }: MoreViewProps) {
   const [section, setSection] = useState<MoreSection>('menu');
   const [statusReport, setStatusReport] = useState<SystemStatusReport | null>(
@@ -306,37 +298,6 @@ export function MoreView({
                 ))}
               </ul>
 
-              <div className="details-group" style={{ marginTop: '0.5rem' }}>
-                <h3 className="details-heading">Privacy Controls</h3>
-                <div className="checkbox-stack">
-                  <label className="checkbox-row">
-                    <input
-                      type="checkbox"
-                      checked={localOnlyMode}
-                      onChange={(e) => onToggleLocalOnly(e.target.checked)}
-                      className="custom-checkbox-input"
-                    />
-                    <span className="custom-checkbox-box" aria-hidden="true" />
-                    <span className="checkbox-text">
-                      Strict Local-Only Mode (disable ML API; 100% in-browser)
-                    </span>
-                  </label>
-
-                  <label className="checkbox-row">
-                    <input
-                      type="checkbox"
-                      checked={autoCheckOnBlur}
-                      onChange={(e) => onToggleAutoCheck(e.target.checked)}
-                      className="custom-checkbox-input"
-                    />
-                    <span className="custom-checkbox-box" aria-hidden="true" />
-                    <span className="checkbox-text">
-                      Auto-check HIBP k-anonymity on pause/blur
-                    </span>
-                  </label>
-                </div>
-              </div>
-
               <button
                 type="button"
                 className="btn btn-glass-secondary"
@@ -362,7 +323,7 @@ export function MoreView({
 
           {section === 'settings' && (
             <>
-              <h2 className="details-heading">Security &amp; Generator Settings</h2>
+              <h2 className="details-heading">App Preferences</h2>
 
               <div className="checkbox-stack">
                 <label className="checkbox-row">
@@ -409,45 +370,6 @@ export function MoreView({
                   <option value={30}>30 seconds (Recommended)</option>
                   <option value={60}>60 seconds</option>
                 </select>
-              </div>
-
-              <div className="settings-field">
-                <label htmlFor="default-gen-mode" className="field-label">
-                  Default Generator Mode
-                </label>
-                <select
-                  id="default-gen-mode"
-                  value={defaultGenMode}
-                  onChange={(e) =>
-                    onChangeDefaultGenMode(
-                      e.target.value as 'random' | 'passphrase',
-                    )
-                  }
-                  className="glass-select"
-                >
-                  <option value="random">Random Characters</option>
-                  <option value="passphrase">Passphrase (4+ Words)</option>
-                </select>
-              </div>
-
-              <div className="settings-field">
-                <div className="slider-header">
-                  <label htmlFor="default-gen-len" className="field-label">
-                    Default Random Password Length
-                  </label>
-                  <strong className="slider-value">{defaultGenLength}</strong>
-                </div>
-                <input
-                  id="default-gen-len"
-                  type="range"
-                  min={10}
-                  max={32}
-                  value={defaultGenLength}
-                  onChange={(e) =>
-                    onChangeDefaultGenLength(Number(e.target.value))
-                  }
-                  className="range-slider"
-                />
               </div>
             </>
           )}
