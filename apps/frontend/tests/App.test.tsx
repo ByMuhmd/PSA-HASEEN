@@ -24,15 +24,14 @@ describe('App (Multi-screen UX, accessibility, and privacy boundary)', () => {
     fireEvent.change(input, { target: { value: 'Summer2026!' } });
     expect(fetchSpy).not.toHaveBeenCalled();
 
-    // Detected patterns and recommendations appear immediately without clicking Analyze
-    expect(screen.getByRole('heading', { name: /detected patterns/i })).toBeInTheDocument();
+    // Recommendations appear immediately without clicking Analyze
     expect(screen.getByRole('heading', { name: /recommendations/i })).toBeInTheDocument();
-    expect(screen.getByText(/Date or year suffix/i)).toBeInTheDocument();
 
     const analyzeBtn = screen.getByRole('button', { name: /analyze password/i });
     fireEvent.click(analyzeBtn);
 
     expect(screen.getByRole('heading', { name: /analysis details/i })).toBeInTheDocument();
+    expect(screen.getByText(/Date or year suffix/i)).toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalled();
 
     fetchSpy.mockRestore();

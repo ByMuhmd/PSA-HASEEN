@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   AlertOctagon,
-  AlertTriangle,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -170,26 +169,6 @@ export function CheckerView({
           </div>
 
           <div className="glass-card details-card" aria-live="polite">
-            {assessment.patterns.length > 0 && (
-              <div className="details-group">
-                <h2 className="details-heading">Detected Patterns</h2>
-                <ul className="details-list">
-                  {assessment.patterns.slice(0, 3).map((pattern) => (
-                    <li key={pattern.id} className="details-item warning">
-                      <AlertTriangle
-                        size={18}
-                        className="icon-amber"
-                        aria-hidden="true"
-                      />
-                      <div>
-                        <strong>{pattern.label}:</strong> {pattern.explanation}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
             <div className="details-group">
               <h2 className="details-heading">Recommendations</h2>
               <ul className="details-list">

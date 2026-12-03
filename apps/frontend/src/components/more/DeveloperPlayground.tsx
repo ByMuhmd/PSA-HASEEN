@@ -7,19 +7,6 @@ export function DeveloperPlayground() {
   const [apiOutput, setApiOutput] = useState<string>('');
   const [loading, setLoading] = useState(false);
 
-  const testHealth = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${ML_API_BASE}/health`);
-      const json = await res.json();
-      setApiOutput(JSON.stringify(json, null, 2));
-    } catch (err) {
-      setApiOutput(String(err));
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const testPredictHashed = async () => {
     setLoading(true);
     const res = await predictWithMlModel(testInput);
@@ -35,7 +22,8 @@ export function DeveloperPlayground() {
     <div className="details-card">
       <h2 className="details-heading">Developer API Playground (Hashed)</h2>
       <p className="more-copy">
-        Endpoint: <code>{ML_API_BASE}/predict-hashed</code>
+        Test <code>POST {ML_API_BASE}/predict-hashed</code> — sends only 25
+        numeric features + SHA-1 hash (zero plaintext).
       </p>
 
       <input
@@ -47,26 +35,15 @@ export function DeveloperPlayground() {
         aria-label="Developer API test input"
       />
 
-      <div className="mode-tabs">
-        <button
-          type="button"
-          className="btn btn-glass-secondary"
-          disabled={loading}
-          onClick={() => void testHealth()}
-        >
-          <Play size={15} aria-hidden="true" />
-          <span>GET /health</span>
-        </button>
-        <button
-          type="button"
-          className="btn btn-glass-primary"
-          disabled={loading || !testInput}
-          onClick={() => void testPredictHashed()}
-        >
-          <Play size={15} aria-hidden="true" />
-          <span>POST /predict-hashed</span>
-        </button>
-      </div>
+      <button
+        type="button"
+        className="btn btn-glass-primary"
+        disabled={loading || !testInput}
+        onClick={() => void testPredictHashed()}
+      >
+        <Play size={15} aria-hidden="true" />
+        <span>{loading ? 'Calling API…' : 'POST /predict-hashed'}</span>
+      </button>
 
       {apiOutput && (
         <pre className="api-output-pre" role="status">
