@@ -63,6 +63,7 @@ export function App() {
           <CheckerView
             password={password}
             assessment={assessment}
+            autoCheckOnBlur={autoCheckOnBlur}
             onPasswordChange={setPassword}
             onInputBlur={handleInputBlur}
             onClear={clearAll}

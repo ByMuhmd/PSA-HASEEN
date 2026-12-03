@@ -15,6 +15,7 @@ import type { PasswordAssessmentResult } from '../types/assessment';
 interface CheckerViewProps {
   password: string;
   assessment: PasswordAssessmentResult;
+  autoCheckOnBlur: boolean;
   onPasswordChange: (value: string) => void;
   onInputBlur: () => void;
   onClear: () => void;
@@ -32,6 +33,7 @@ const CATEGORY_LABEL: Record<PasswordAssessmentResult['category'], string> = {
 export function CheckerView({
   password,
   assessment,
+  autoCheckOnBlur,
   onPasswordChange,
   onInputBlur,
   onClear,
@@ -129,15 +131,17 @@ export function CheckerView({
             <span>Analyze Password</span>
           </button>
 
-          <button
-            type="button"
-            className="btn btn-glass-secondary"
-            disabled={!password}
-            onClick={onOpenBreachCheck}
-          >
-            <ShieldAlert size={18} aria-hidden="true" />
-            <span>Check Breach Exposure (k-Anonymity)</span>
-          </button>
+          {!autoCheckOnBlur && (
+            <button
+              type="button"
+              className="btn btn-glass-secondary"
+              disabled={!password}
+              onClick={onOpenBreachCheck}
+            >
+              <ShieldAlert size={18} aria-hidden="true" />
+              <span>Check Breach Exposure (k-Anonymity)</span>
+            </button>
+          )}
         </div>
 
         <p id="password-help" className="helper-note">
