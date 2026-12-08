@@ -113,9 +113,6 @@ export function CheckerView({
               {CATEGORY_LABEL[assessment.category]}
             </span>
             <span className="live-meta">
-              {assessment.mlPrediction
-                ? `ML Score: ${assessment.mlPrediction.strength_score.toFixed(1)}/100 · `
-                : ''}
               log10: {assessment.guessesLog10.toFixed(2)} ·{' '}
               {assessment.crackTimeDisplay}
             </span>

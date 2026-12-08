@@ -52,7 +52,10 @@ test.describe('Password Security Advisor — E2E, Privacy (RQ3) & Latency (RQ5)'
 
     await page.goto('/');
     await page.getByLabel(/^password$/i).fill('canyon-velvet-orbit-lantern');
-    await page.getByRole('button', { name: /check breach exposure/i }).click();
+    await expect(
+      page.getByText(/Could not check breach exposure right now/i),
+    ).toBeVisible({ timeout: 5000 });
+    await page.getByRole('button', { name: /details/i }).click();
 
     await expect(
       page.getByRole('heading', { name: /could not check/i }),
@@ -107,8 +110,8 @@ test.describe('Password Security Advisor — E2E, Privacy (RQ3) & Latency (RQ5)'
     await page.getByRole('button', { name: /^more$/i }).click();
     await page.getByRole('button', { name: /privacy audit/i }).click();
     await expect(
-      page.getByRole('heading', { name: /privacy audit/i }),
+      page.getByRole('heading', { name: 'Privacy Audit', exact: true }),
     ).toBeVisible();
-    await expect(page.getByText(/Live Privacy Audit/i)).toBeVisible();
+    await expect(page.getByText(/Live Privacy Audit \(6 \/ 6\)/i)).toBeVisible();
   });
 });

@@ -1,9 +1,7 @@
-import { ML_API_BASE } from './mlApiService';
-
 export type ComponentHealth = 'connected' | 'offline' | 'unavailable' | 'checking';
 
 export interface ComponentStatus {
-  id: 'local_engine' | 'pwa_cache' | 'ml_api' | 'hibp_api';
+  id: 'local_engine' | 'pwa_cache' | 'hibp_api';
   name: string;
   status: ComponentHealth;
   detail: string;
@@ -41,7 +39,9 @@ export async function checkSystemStatus(): Promise<SystemStatusReport> {
           id: 'pwa_cache',
           name: 'PWA Offline Cache (Service Worker)',
           status: 'connected',
-          detail: reg.active ? 'Active — app shell cached for offline use' : 'Installing offline cache…',
+          detail: reg.active
+            ? 'Active — app shell cached for offline use'
+            : 'Installing offline cache…',
         };
       }
     } catch {
@@ -49,55 +49,7 @@ export async function checkSystemStatus(): Promise<SystemStatusReport> {
     }
   }
 
-  // 3. ML Backend API (/health)
-  let mlApi: ComponentStatus;
-  if (!isOnline) {
-    mlApi = {
-      id: 'ml_api',
-      name: 'ML Backend API (HistGradientBoosting)',
-      status: 'offline',
-      detail: 'Browser is offline — using local zxcvbn fallback',
-    };
-  } else {
-    const t0 = performance.now();
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 5000);
-      const res = await fetch(`${ML_API_BASE}/health`, {
-        method: 'GET',
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-      const ms = Math.round(performance.now() - t0);
-      if (res.ok) {
-        const data = (await res.json()) as { model_loaded?: boolean };
-        mlApi = {
-          id: 'ml_api',
-          name: 'ML Backend API (HistGradientBoosting)',
-          status: data.model_loaded ? 'connected' : 'unavailable',
-          detail: data.model_loaded
-            ? `Connected (${ms} ms) — RockYou model loaded`
-            : 'API reachable, model not loaded',
-        };
-      } else {
-        mlApi = {
-          id: 'ml_api',
-          name: 'ML Backend API (HistGradientBoosting)',
-          status: 'unavailable',
-          detail: `HTTP ${res.status} — using local zxcvbn fallback`,
-        };
-      }
-    } catch {
-      mlApi = {
-        id: 'ml_api',
-        name: 'ML Backend API (HistGradientBoosting)',
-        status: 'unavailable',
-        detail: 'Unreachable — using local zxcvbn fallback',
-      };
-    }
-  }
-
-  // 4. HIBP v3 Breach Lookup (no password data sent)
+  // 3. HIBP v3 Breach Lookup (no password data sent)
   let hibpApi: ComponentStatus;
   if (!isOnline) {
     hibpApi = {
@@ -141,10 +93,10 @@ export async function checkSystemStatus(): Promise<SystemStatusReport> {
     }
   }
 
-  const components = [localEngine, pwaCache, mlApi, hibpApi];
+  const components = [localEngine, pwaCache, hibpApi];
   const overall = !isOnline
     ? 'offline'
-    : mlApi.status === 'connected' && hibpApi.status === 'connected'
+    : hibpApi.status === 'connected'
       ? 'all_connected'
       : 'partial';
 

@@ -40,14 +40,13 @@ export function BreachCheckView({
   onCheckAnother,
   onRetry,
 }: BreachCheckViewProps) {
-  const { breach, mlPrediction, patterns } = assessment;
+  const { breach, patterns } = assessment;
 
   const hasLocalDictMatch = patterns.some(
     (p) => p.type === 'dictionary' || p.type === 'leetspeak',
   );
 
-  const overallExposed =
-    breach.status === 'found' || Boolean(mlPrediction?.is_leaked);
+  const overallExposed = breach.status === 'found';
 
   const renderShieldIcon = () => {
     switch (breach.status) {
@@ -94,9 +93,7 @@ export function BreachCheckView({
           {renderShieldIcon()}
         </div>
         <h2 className="breach-status-heading">
-          {overallExposed && breach.status !== 'found'
-            ? 'Exposed in RockYou Corpus'
-            : HEADING_BY_STATUS[breach.status]}
+          {HEADING_BY_STATUS[breach.status]}
         </h2>
         <p className="breach-status-lead">
           {overallExposed
@@ -155,35 +152,6 @@ export function BreachCheckView({
                 : breach.status === 'not_found'
                   ? 'clear'
                   : breach.status}
-            </span>
-          </li>
-
-          <li className="status-item-row">
-            <Database size={18} className="icon-teal" aria-hidden="true" />
-            <div className="status-item-body">
-              <strong>Top 2M Merged Index (SHA-1 Hash)</strong>
-              <span>
-                {mlPrediction
-                  ? mlPrediction.is_leaked
-                    ? 'Matched in top 2,000,000 leaked passwords'
-                    : 'Not in top 2,000,000 index'
-                  : 'Skipped (Local-Only mode or offline)'}
-              </span>
-            </div>
-            <span
-              className={`status-pill ${
-                mlPrediction?.is_leaked
-                  ? 'pill-danger'
-                  : mlPrediction
-                    ? 'pill-connected'
-                    : 'pill-unavailable'
-              }`}
-            >
-              {mlPrediction?.is_leaked
-                ? 'exposed'
-                : mlPrediction
-                  ? 'clear'
-                  : 'skipped'}
             </span>
           </li>
 

@@ -85,7 +85,7 @@ export function MethodologyInspector() {
           </div>
 
           <h3 className="details-heading">
-            Extracted 25 ML Features (Sent to /predict-hashed)
+            Extracted Local Lexical Features (In-Browser Only)
           </h3>
           <div className="feature-grid">
             {ML_FEATURE_NAMES.slice(0, 12).map((name, idx) => (
