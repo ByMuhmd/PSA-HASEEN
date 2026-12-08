@@ -40,14 +40,13 @@ export function BreachCheckView({
   onCheckAnother,
   onRetry,
 }: BreachCheckViewProps) {
-  const { breach, mlPrediction, patterns } = assessment;
+  const { breach, patterns } = assessment;
 
   const hasLocalDictMatch = patterns.some(
     (p) => p.type === 'dictionary' || p.type === 'leetspeak',
   );
 
-  const overallExposed =
-    breach.status === 'found' || Boolean(mlPrediction?.is_leaked);
+  const overallExposed = breach.status === 'found';
 
   const renderShieldIcon = () => {
     switch (breach.status) {
@@ -56,11 +55,7 @@ export function BreachCheckView({
       case 'found':
         return <AlertOctagon size={44} aria-hidden="true" />;
       case 'not_found':
-        return overallExposed ? (
-          <AlertOctagon size={44} aria-hidden="true" />
-        ) : (
-          <ShieldCheck size={44} aria-hidden="true" />
-        );
+        return <ShieldCheck size={44} aria-hidden="true" />;
       case 'offline':
         return <WifiOff size={44} aria-hidden="true" />;
       default:
@@ -87,16 +82,12 @@ export function BreachCheckView({
 
       <div className="breach-hero" aria-live="polite">
         <div
-          className={`breach-shield-badge shield-${
-            overallExposed ? 'found' : breach.status
-          }`}
+          className={`breach-shield-badge shield-${breach.status}`}
         >
           {renderShieldIcon()}
         </div>
         <h2 className="breach-status-heading">
-          {overallExposed && breach.status !== 'found'
-            ? 'Exposed in RockYou Corpus'
-            : HEADING_BY_STATUS[breach.status]}
+          {HEADING_BY_STATUS[breach.status]}
         </h2>
         <p className="breach-status-lead">
           {overallExposed
@@ -110,12 +101,10 @@ export function BreachCheckView({
       </div>
 
       <div
-        className={`breach-alert-banner banner-${
-          overallExposed ? 'found' : breach.status
-        }`}
+        className={`breach-alert-banner banner-${breach.status}`}
         role="status"
       >
-        {breach.status === 'not_found' && !overallExposed ? (
+        {breach.status === 'not_found' ? (
           <CheckCircle2 size={20} className="inline-icon" aria-hidden="true" />
         ) : (
           <AlertOctagon size={20} className="inline-icon" aria-hidden="true" />
@@ -155,35 +144,6 @@ export function BreachCheckView({
                 : breach.status === 'not_found'
                   ? 'clear'
                   : breach.status}
-            </span>
-          </li>
-
-          <li className="status-item-row">
-            <Database size={18} className="icon-teal" aria-hidden="true" />
-            <div className="status-item-body">
-              <strong>Top 2M Merged Index (SHA-1 Hash)</strong>
-              <span>
-                {mlPrediction
-                  ? mlPrediction.is_leaked
-                    ? 'Matched in top 2,000,000 leaked passwords'
-                    : 'Not in top 2,000,000 index'
-                  : 'Skipped (Local-Only mode or offline)'}
-              </span>
-            </div>
-            <span
-              className={`status-pill ${
-                mlPrediction?.is_leaked
-                  ? 'pill-danger'
-                  : mlPrediction
-                    ? 'pill-connected'
-                    : 'pill-unavailable'
-              }`}
-            >
-              {mlPrediction?.is_leaked
-                ? 'exposed'
-                : mlPrediction
-                  ? 'clear'
-                  : 'skipped'}
             </span>
           </li>
 

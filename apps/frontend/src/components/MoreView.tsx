@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Code2,
   FileText,
   RefreshCw,
   Server,
@@ -24,26 +23,20 @@ import {
   checkSystemStatus,
   type SystemStatusReport,
 } from '../services/systemStatusService';
-import { DeveloperPlayground } from './more/DeveloperPlayground';
 import { EvaluationDashboard } from './more/EvaluationDashboard';
-import { MethodologyInspector } from './more/MethodologyInspector';
 import { UsabilityStudyTool } from './more/UsabilityStudyTool';
 
 type MoreSection =
   | 'menu'
   | 'status'
-  | 'methodology'
   | 'privacy'
   | 'evaluation'
   | 'usability'
-  | 'developers'
   | 'settings';
 
 interface MoreViewProps {
   autoCheckOnBlur: boolean;
   onToggleAutoCheck: (enabled: boolean) => void;
-  localOnlyMode: boolean;
-  onToggleLocalOnly: (enabled: boolean) => void;
   hasActivePassword: boolean;
   onPurgeAll: () => void;
   clipboardClearSeconds: number;
@@ -59,7 +52,7 @@ const MENU_ITEMS: {
   {
     id: 'status',
     title: 'System Status',
-    subtitle: 'Check ML API, HIBP v3, PWA offline cache & local engine',
+    subtitle: 'Check HIBP v3, PWA offline cache & local engine',
     icon: Server,
   },
   {
@@ -67,12 +60,6 @@ const MENU_ITEMS: {
     title: 'Privacy Audit',
     subtitle: 'Run live privacy checks & purge volatile state',
     icon: ShieldCheck,
-  },
-  {
-    id: 'methodology',
-    title: 'Analysis & Methodology',
-    subtitle: 'Live hashed pipeline & 25-feature inspector',
-    icon: FileText,
   },
   {
     id: 'evaluation',
@@ -87,15 +74,9 @@ const MENU_ITEMS: {
     icon: Smile,
   },
   {
-    id: 'developers',
-    title: 'Developers',
-    subtitle: 'Interactive /predict-hashed API playground',
-    icon: Code2,
-  },
-  {
     id: 'settings',
     title: 'Settings',
-    subtitle: 'Privacy mode, auto-breach & clipboard auto-clear',
+    subtitle: 'Auto-breach & clipboard auto-clear',
     icon: Settings,
   },
 ];
@@ -103,8 +84,6 @@ const MENU_ITEMS: {
 export function MoreView({
   autoCheckOnBlur,
   onToggleAutoCheck,
-  localOnlyMode,
-  onToggleLocalOnly,
   hasActivePassword,
   onPurgeAll,
   clipboardClearSeconds,
@@ -130,13 +109,12 @@ export function MoreView({
   const refreshPrivacyAudit = useCallback(
     async (nextHasPw = hasActivePassword) => {
       const report = await runLivePrivacyAudit({
-        localOnlyMode,
         autoBreachCheck: autoCheckOnBlur,
         hasActivePassword: nextHasPw,
       });
       setPrivacyReport(report);
     },
-    [autoCheckOnBlur, hasActivePassword, localOnlyMode],
+    [autoCheckOnBlur, hasActivePassword],
   );
 
   useEffect(() => {
@@ -316,29 +294,14 @@ export function MoreView({
             </>
           )}
 
-          {section === 'methodology' && <MethodologyInspector />}
           {section === 'evaluation' && <EvaluationDashboard />}
           {section === 'usability' && <UsabilityStudyTool />}
-          {section === 'developers' && <DeveloperPlayground />}
 
           {section === 'settings' && (
             <>
               <h2 className="details-heading">App Preferences</h2>
 
               <div className="checkbox-stack">
-                <label className="checkbox-row">
-                  <input
-                    type="checkbox"
-                    checked={localOnlyMode}
-                    onChange={(e) => onToggleLocalOnly(e.target.checked)}
-                    className="custom-checkbox-input"
-                  />
-                  <span className="custom-checkbox-box" aria-hidden="true" />
-                  <span className="checkbox-text">
-                    Strict Local-Only Mode (disable remote ML API)
-                  </span>
-                </label>
-
                 <label className="checkbox-row">
                   <input
                     type="checkbox"

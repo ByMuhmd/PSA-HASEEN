@@ -19,8 +19,6 @@ export function App() {
     assessment,
     autoCheckOnBlur,
     setAutoCheckOnBlur,
-    localOnlyMode,
-    setLocalOnlyMode,
     runBreachCheck,
     handleInputBlur,
   } = usePasswordAdvisor();
@@ -102,8 +100,6 @@ export function App() {
           <MoreView
             autoCheckOnBlur={autoCheckOnBlur}
             onToggleAutoCheck={setAutoCheckOnBlur}
-            localOnlyMode={localOnlyMode}
-            onToggleLocalOnly={setLocalOnlyMode}
             hasActivePassword={Boolean(password)}
             onPurgeAll={clearAll}
             clipboardClearSeconds={clipboardClearSeconds}

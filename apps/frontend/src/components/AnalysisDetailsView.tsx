@@ -126,66 +126,18 @@ export function AnalysisDetailsView({
 
         <div className="score-pill">
           <span className="score-pill-kicker">
-            {assessment.mlPrediction
-              ? 'ML MODEL SCORE (ROCKYOU) · GUESS RANK (LOG10)'
-              : 'GUESS RANK (LOG10) · OFFLINE SLOW-HASH (10^4/SEC)'}
+            GUESS RANK (LOG10) · OFFLINE SLOW-HASH (10^4/SEC)
           </span>
           <strong className="score-pill-value">
-            {assessment.mlPrediction
-              ? `${assessment.mlPrediction.strength_score.toFixed(1)} / 100 · log10 ${assessment.guessesLog10.toFixed(2)}`
-              : `${assessment.guessesLog10.toFixed(2)} · ${assessment.crackTimeDisplay}`}
+            {`${assessment.guessesLog10.toFixed(2)} · ${assessment.crackTimeDisplay}`}
           </strong>
         </div>
         <p className="model-disclaimer">
-          {assessment.mlPrediction
-            ? `HistGradientBoostingClassifier (${assessment.mlPrediction.inference_time_ms} ms) + zxcvbn (${assessment.crackTimeDisplay}, offline slow-hash 10^4/sec). `
-            : `Attacker-model estimate (${assessment.analysisTimeMs.toFixed(2)} ms local; offline slow-hash at 10^4 guesses/sec). `}
+          {`Attacker-model estimate (${assessment.analysisTimeMs.toFixed(2)} ms local; offline slow-hash at 10^4 guesses/sec). `}
           Educational baseline H_max = {assessment.charsetEntropyBits.toFixed(1)}{' '}
           bits.
         </p>
       </div>
-
-      {assessment.mlPrediction && (
-        <div className="glass-card details-card">
-          <h2 className="details-heading">
-            ML Model Breakdown (HistGradientBoostingClassifier)
-          </h2>
-          <div className="stats-grid">
-            <div className="stat-item">
-              <dt>Predicted Class</dt>
-              <dd>{assessment.mlPrediction.ml_predicted_label}</dd>
-            </div>
-            <div className="stat-item">
-              <dt>RockYou 1M Index</dt>
-              <dd>
-                {assessment.mlPrediction.is_leaked ? 'Leaked Match' : 'Not Indexed'}
-              </dd>
-            </div>
-            <div className="stat-item">
-              <dt>ML Score</dt>
-              <dd>{assessment.mlPrediction.strength_score.toFixed(1)} / 100</dd>
-            </div>
-          </div>
-          <div className="ml-probs-list">
-            {Object.entries(assessment.mlPrediction.class_probabilities).map(
-              ([label, prob]) => (
-                <div key={label} className="ml-prob-row">
-                  <span className="ml-prob-label">{label}</span>
-                  <div className="ml-prob-track">
-                    <div
-                      className="ml-prob-fill"
-                      style={{ width: `${Math.round(prob * 100)}%` }}
-                    />
-                  </div>
-                  <span className="ml-prob-val">
-                    {(prob * 100).toFixed(1)}%
-                  </span>
-                </div>
-              ),
-            )}
-          </div>
-        </div>
-      )}
 
       <div className="glass-card details-card">
         {positives.length > 0 && (
