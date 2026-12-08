@@ -1,20 +1,8 @@
 services:
-  backend:
-    build:
-      context: ../..
-      dockerfile: infrastructure/docker/Dockerfile.backend
-    environment:
-      - ALLOWED_ORIGINS=http://localhost:8080,http://127.0.0.1:8080
-    restart: unless-stopped
-
   frontend:
     build:
       context: ../..
       dockerfile: infrastructure/docker/Dockerfile.frontend
-      args:
-        - VITE_ML_API_URL=/api/v1
     ports:
       - "8080:80"
-    depends_on:
-      - backend
     restart: unless-stopped

@@ -1,25 +1,15 @@
-# Production Deployment Guide (Full Stack)
+# Production Deployment Guide (Client-Only)
 
-## Option A: Cloud Hosting (Render + Vercel)
+The production app is a static, client-only React + Vite SPA. There is no
+backend service: strength analysis runs locally in the browser (zxcvbn +
+pattern detectors) and breach lookup uses the HIBP k-anonymity range API
+(only the first 5 SHA-1 hex characters leave the browser).
 
-### 1. Deploy Backend (`FastAPI + ML`) on Render
-1. Push this repository to GitHub (make sure `ml/models/exports/password_strength_model.joblib` and `leaked_passwords.txt.gz` are included).
-2. On [Render](https://render.com), click **New + -> Blueprint** and select this repository (`render.yaml` is auto-detected).
-3. After deployment, copy your backend URL (e.g., `https://psa-haseen-ml-api.onrender.com`).
+## Option A: Vercel (recommended)
 
-### 2. Deploy Frontend (`React + Vite`) on Vercel
 1. On [Vercel](https://vercel.com), import the GitHub repository.
 2. Set **Root Directory** to `apps/frontend`.
-3. Add Environment Variable:
-   - `VITE_ML_API_URL` = `https://psa-haseen-ml-api.onrender.com/api/v1`
-4. Deploy and copy your Vercel URL (e.g., `https://psa-haseen.vercel.app`).
-
-### 3. Lock Down CORS on Render
-1. In Render Dashboard -> `psa-haseen-ml-api` -> **Environment**, set:
-   - `ALLOWED_ORIGINS` = `https://psa-haseen.vercel.app`
-2. Trigger a quick redeploy/restart so CORS accepts your production frontend.
-
----
+3. Deploy. No environment variables are required.
 
 ## Option B: Single-Command Docker Compose (VPS / Local Production)
 
@@ -27,5 +17,12 @@ From `infrastructure/docker/`:
 ```bash
 docker compose up --build -d
 ```
-- Serves the entire app (Nginx + SPA + `/api/v1` reverse proxy to FastAPI) on `http://localhost:8080`.
+- Serves the static app (Nginx + SPA) on `http://localhost:8080`.
 - Put TLS/HTTPS (Caddy, Nginx + Certbot, or Cloudflare Tunnel) in front of port `8080` when exposing to the public internet.
+
+## Research (not deployed)
+
+The ML classifier (HistGradientBoosting) lives only under
+`research/ml-baseline/` for offline benchmarking. It is not imported by the
+app, not built into any image, and not run by CI on the production path. See
+`research/ml-baseline/README.md`.

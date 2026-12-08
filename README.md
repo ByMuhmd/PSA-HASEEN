@@ -2,7 +2,15 @@
 
 A privacy-preserving, pattern-aware password strength and breach assessment tool.
 
-## Architecture Overview (Client-First MVP)
+## Architecture Overview (Client-First)
+
+The production app is **client-only**: strength analysis runs entirely in
+the browser (zxcvbn + explainable pattern detectors), and breach lookup uses
+the HIBP k-anonymity range API (only the first 5 SHA-1 hex characters leave
+the browser). There is no backend service and no ML model runs in
+production. The trained ML classifier is research-only and lives under
+`research/ml-baseline/` — it is not imported by any app code, not deployed,
+and not part of the production CI path.
 
 - **Browser-Only Strength & Pattern Analysis (`apps/frontend`)**:
   - Uses `@zxcvbn-ts/core` (with `language-common` and `language-en`) inside a **Web Worker** (`src/workers/analyzer.worker.ts`) for non-blocking guessability estimation.
@@ -15,8 +23,9 @@ A privacy-preserving, pattern-aware password strength and breach assessment tool
   - Runs only on explicit user action or optional blur (never per keystroke), and distinguishes `found`, `not_found` ("Not found in this dataset"), `offline`, and `unavailable`.
 - **Shared Contracts (`packages/contracts`)**:
   - JSON Schema (`schemas/password-assessment.schema.json`) and TypeScript types (`types/assessment.ts`).
-- **Research & Baseline Evaluation (`ml/`)**:
-  - Feature engineering, training, and baseline/ablation evaluation (`ml/src/evaluation/benchmark_baselines.py`) comparing composition-rule heuristics, Markov n-gram baselines, pattern detectors, and the ML classifier.
+- **Research & Baseline Evaluation (`research/ml-baseline/`)**:
+  - Feature engineering, training, and baseline/ablation evaluation (`research/ml-baseline/src/evaluation/benchmark_baselines.py`) comparing composition-rule heuristics, Markov n-gram baselines, pattern detectors, and the ML classifier.
+  - Offline research only — see `research/ml-baseline/README.md`.
 
 ## Quick Start
 
@@ -39,5 +48,5 @@ npm run build
 ### Python Research & Baseline Evaluation
 
 ```bash
-.venv\Scripts\python.exe ml/src/evaluation/benchmark_baselines.py
+python research/ml-baseline/src/evaluation/benchmark_baselines.py
 ```
