@@ -1,5 +1,3 @@
-import { ML_API_BASE } from './mlApiService';
-
 export type AuditCheckStatus = 'pass' | 'warn';
 
 export interface PrivacyAuditCheck {
@@ -18,7 +16,6 @@ export interface PrivacyAuditReport {
 }
 
 export async function runLivePrivacyAudit(options: {
-  localOnlyMode: boolean;
   autoBreachCheck: boolean;
   hasActivePassword: boolean;
 }): Promise<PrivacyAuditReport> {
@@ -60,25 +57,20 @@ export async function runLivePrivacyAudit(options: {
   });
 
   // 3. Transport Security (HTTPS) Audit
+  // The app is client-only: no password data ever leaves the browser, so the
+  // page transport is the only transport that matters.
   const isHttpsPage =
     typeof window !== 'undefined' &&
     (window.location.protocol === 'https:' ||
       window.location.hostname === 'localhost' ||
       window.location.hostname === '127.0.0.1');
-  const isHttpsMl =
-    ML_API_BASE.startsWith('https://') ||
-    ML_API_BASE.startsWith('http://127.0.0.1') ||
-    ML_API_BASE.startsWith('http://localhost');
-  const transportSafe = isHttpsPage && (options.localOnlyMode || isHttpsMl);
   checks.push({
     id: 'transport-https',
     title: 'Transport Encryption (HTTPS)',
-    status: transportSafe ? 'pass' : 'warn',
-    detail: options.localOnlyMode
-      ? 'Local-Only Mode active — zero password data leaves browser'
-      : isHttpsMl
-        ? `Encrypted transport (${ML_API_BASE.split('/')[2]})`
-        : 'ML API endpoint is not using HTTPS',
+    status: isHttpsPage ? 'pass' : 'warn',
+    detail: isHttpsPage
+      ? 'Encrypted transport (HTTPS) — the app is client-only; no password data leaves the browser'
+      : 'Page is not served over HTTPS',
   });
 
   // 4. Password Transmission Boundary Audit
@@ -86,9 +78,7 @@ export async function runLivePrivacyAudit(options: {
     id: 'transmission-boundary',
     title: 'Password Transmission Boundary',
     status: 'pass',
-    detail: options.localOnlyMode
-      ? 'Strict Local-Only: ML API disabled; HIBP uses 5-char SHA-1 prefix only'
-      : 'Hashed Hybrid Mode: ML API receives 25 features + SHA-1 hash only (zero plaintext); HIBP uses 5-char prefix',
+    detail: 'Client-only: no password data is transmitted anywhere; HIBP uses 5-char SHA-1 prefix only',
   });
 
   // 5. Breach Lookup Timing Audit

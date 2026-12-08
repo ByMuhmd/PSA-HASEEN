@@ -14,6 +14,18 @@ export async function sha1HexUpper(input: string): Promise<string> {
 }
 
 /**
+ * Computes uppercase hexadecimal SHA-256(UTF-8(input)) locally in browser memory.
+ * Used only to hash anonymous usability-study session identifiers for export,
+ * never for passwords.
+ */
+export async function sha256HexUpper(input: string): Promise<string> {
+  const bytes = new TextEncoder().encode(input);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', bytes);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+/**
  * Parses HIBP range API response text (`SUFFIX:COUNT` per line) and compares
  * the remaining 35-character hash suffix locally.
  * Padded entries (count === 0) are ignored.

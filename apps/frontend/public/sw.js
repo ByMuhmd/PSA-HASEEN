@@ -27,12 +27,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Never cache external APIs (HIBP or ML Backend)
-  if (
-    url.origin !== self.location.origin ||
-    url.pathname.startsWith('/api/') ||
-    url.pathname.startsWith('/gradio_api/')
-  ) {
+  // Never cache external APIs (HIBP only — the app is client-only)
+  if (url.origin !== self.location.origin) {
     return;
   }
 

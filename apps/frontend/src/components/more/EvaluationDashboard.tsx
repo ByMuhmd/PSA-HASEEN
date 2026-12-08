@@ -42,26 +42,19 @@ export function EvaluationDashboard() {
 
   return (
     <div className="details-card">
-      <h2 className="details-heading">Measured ML &amp; Cross-Source Results</h2>
-      <div className="stats-grid">
-        <div className="stat-item">
-          <dt>Merged Accuracy (160k test)</dt>
-          <dd>94.37%</dd>
-        </div>
-        <div className="stat-item">
-          <dt>Weighted F1</dt>
-          <dd>0.9332</dd>
-        </div>
-        <div className="stat-item">
-          <dt>Cross-Source Drift</dt>
-          <dd>KL 12.28 bits</dd>
-        </div>
-      </div>
+      <h2 className="details-heading">Measured Local Results</h2>
 
       <p className="more-copy">
         <strong>Pattern Detector F1 (RQ2):</strong> Keyboard Walk <code>1.00</code>,
         Date Suffix <code>1.00</code>, Repetition <code>0.80</code>, Sequence{' '}
         <code>0.75</code>, Leetspeak <code>0.67</code>.
+      </p>
+
+      <p className="more-copy">
+        The trained ML classifier that produced the earlier cross-source
+        measurements is research-only and does not run in this app; it lives
+        under <code>research/ml-baseline/</code>. See its README for the
+        measured baseline numbers.
       </p>
 
       <h3 className="details-heading">Live Device Latency Benchmark (RQ5)</h3>

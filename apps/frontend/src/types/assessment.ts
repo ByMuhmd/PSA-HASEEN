@@ -41,15 +41,6 @@ export interface BreachCheckResult {
   paddingEnabled?: boolean;
 }
 
-export interface MlPredictionResult {
-  strength_label: 'very_weak' | 'weak' | 'medium' | 'strong';
-  ml_predicted_label: 'very_weak' | 'weak' | 'medium' | 'strong';
-  strength_score: number;
-  is_leaked: boolean;
-  class_probabilities: Record<string, number>;
-  inference_time_ms: number;
-}
-
 export interface PasswordAssessmentResult {
   status: AssessmentStatus;
   category: StrengthCategory;
@@ -61,6 +52,5 @@ export interface PasswordAssessmentResult {
   reasons: string[];
   suggestions: string[];
   breach: BreachCheckResult;
-  mlPrediction?: MlPredictionResult | null;
   analysisTimeMs: number;
 }
