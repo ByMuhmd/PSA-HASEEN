@@ -4,9 +4,12 @@ import {
   INITIAL_BREACH_STATE,
 } from '../services/feedbackComposer';
 import { checkPasswordBreach } from '../services/hibpService';
+import { predictWithMlModel } from '../services/mlApiService';
 import type {
   BreachCheckResult,
+  MlPredictionResult,
   PasswordAssessmentResult,
+  StrengthCategory,
 } from '../types/assessment';
 import type {
   WorkerAnalyzeRequest,
@@ -15,16 +18,28 @@ import type {
 
 const EMPTY_RESULT: PasswordAssessmentResult = evaluatePassword('');
 
+function mapMlLabelToCategory(
+  label: MlPredictionResult['strength_label'],
+): StrengthCategory {
+  if (label === 'medium') return 'fair';
+  return label;
+}
+
 export function usePasswordAdvisor() {
   const [password, setPasswordState] = useState<string>('');
   const [autoCheckOnBlur, setAutoCheckOnBlur] = useState<boolean>(true);
+  const [localOnlyMode, setLocalOnlyModeState] = useState<boolean>(false);
   const [assessment, setAssessment] =
     useState<PasswordAssessmentResult>(EMPTY_RESULT);
   const [breach, setBreach] = useState<BreachCheckResult>(INITIAL_BREACH_STATE);
+  const [mlPrediction, setMlPrediction] =
+    useState<MlPredictionResult | null>(null);
 
   const workerRef = useRef<Worker | null>(null);
   const requestIdRef = useRef<number>(0);
   const passwordRef = useRef<string>('');
+  const mlAbortRef = useRef<AbortController | null>(null);
+  const mlTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hibpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastHibpCheckedPwRef = useRef<string>('');
 
@@ -56,10 +71,13 @@ export function usePasswordAdvisor() {
     passwordRef.current = '';
     lastHibpCheckedPwRef.current = '';
     requestIdRef.current += 1;
+    mlAbortRef.current?.abort();
+    if (mlTimerRef.current) clearTimeout(mlTimerRef.current);
     if (hibpTimerRef.current) clearTimeout(hibpTimerRef.current);
     setPasswordState('');
     setAssessment(EMPTY_RESULT);
     setBreach(INITIAL_BREACH_STATE);
+    setMlPrediction(null);
   }, []);
 
   useEffect(() => {
@@ -72,6 +90,8 @@ export function usePasswordAdvisor() {
       window.removeEventListener('pagehide', handlePageHide);
       window.removeEventListener('beforeunload', handlePageHide);
       passwordRef.current = '';
+      mlAbortRef.current?.abort();
+      if (mlTimerRef.current) clearTimeout(mlTimerRef.current);
       if (hibpTimerRef.current) clearTimeout(hibpTimerRef.current);
     };
   }, [clearAll]);
@@ -101,6 +121,9 @@ export function usePasswordAdvisor() {
       lastHibpCheckedPwRef.current = '';
       setPasswordState(nextPassword);
       setBreach(INITIAL_BREACH_STATE);
+      setMlPrediction(null);
+      mlAbortRef.current?.abort();
+      if (mlTimerRef.current) clearTimeout(mlTimerRef.current);
       if (hibpTimerRef.current) clearTimeout(hibpTimerRef.current);
 
       if (!nextPassword) {
@@ -117,6 +140,19 @@ export function usePasswordAdvisor() {
         setAssessment(evaluatePassword(nextPassword));
       }
 
+      // Query local trained ML backend (debounced 150ms) unless Local-Only Mode is active
+      if (!localOnlyMode) {
+        mlTimerRef.current = setTimeout(() => {
+          const controller = new AbortController();
+          mlAbortRef.current = controller;
+          void predictWithMlModel(nextPassword, controller.signal).then((res) => {
+            if (passwordRef.current === nextPassword && res) {
+              setMlPrediction(res);
+            }
+          });
+        }, 150);
+      }
+
       // Automatically run k-anonymity breach check after typing pauses (650ms debounce)
       if (autoCheckOnBlur) {
         hibpTimerRef.current = setTimeout(() => {
@@ -129,8 +165,26 @@ export function usePasswordAdvisor() {
         }, 650);
       }
     },
-    [autoCheckOnBlur, runBreachCheckFor],
+    [autoCheckOnBlur, localOnlyMode, runBreachCheckFor],
   );
+
+  const setLocalOnlyMode = useCallback((enabled: boolean) => {
+    setLocalOnlyModeState(enabled);
+    mlAbortRef.current?.abort();
+    if (mlTimerRef.current) clearTimeout(mlTimerRef.current);
+    if (enabled) {
+      setMlPrediction(null);
+    } else if (passwordRef.current) {
+      const current = passwordRef.current;
+      const controller = new AbortController();
+      mlAbortRef.current = controller;
+      void predictWithMlModel(current, controller.signal).then((res) => {
+        if (passwordRef.current === current && res) {
+          setMlPrediction(res);
+        }
+      });
+    }
+  }, []);
 
   const handleInputBlur = useCallback(() => {
     if (
@@ -143,11 +197,17 @@ export function usePasswordAdvisor() {
     }
   }, [autoCheckOnBlur, runBreachCheckFor]);
 
+  const effectiveCategory: StrengthCategory = mlPrediction
+    ? mapMlLabelToCategory(mlPrediction.strength_label)
+    : assessment.category;
+
   const combinedResult: PasswordAssessmentResult =
     assessment.status === 'empty'
       ? EMPTY_RESULT
       : {
           ...assessment,
+          category: effectiveCategory,
+          mlPrediction,
           breach,
           suggestions:
             breach.status === 'found'
@@ -165,6 +225,8 @@ export function usePasswordAdvisor() {
     assessment: combinedResult,
     autoCheckOnBlur,
     setAutoCheckOnBlur,
+    localOnlyMode,
+    setLocalOnlyMode,
     runBreachCheck,
     handleInputBlur,
   };
