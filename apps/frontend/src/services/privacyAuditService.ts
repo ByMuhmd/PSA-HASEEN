@@ -1,3 +1,5 @@
+import { ML_API_BASE } from './mlApiService';
+
 export type AuditCheckStatus = 'pass' | 'warn';
 
 export interface PrivacyAuditCheck {
@@ -16,12 +18,13 @@ export interface PrivacyAuditReport {
 }
 
 export async function runLivePrivacyAudit(options: {
+  localOnlyMode: boolean;
   autoBreachCheck: boolean;
   hasActivePassword: boolean;
 }): Promise<PrivacyAuditReport> {
   const checks: PrivacyAuditCheck[] = [];
 
-  // 1. Browser Persistent Storage Audit
+  // 1. Browser Persistent Storage Audit (localStorage, sessionStorage, cookies)
   const lsCount = typeof window !== 'undefined' ? window.localStorage.length : 0;
   const ssCount = typeof window !== 'undefined' ? window.sessionStorage.length : 0;
   const hasCookies =
@@ -52,7 +55,7 @@ export async function runLivePrivacyAudit(options: {
     title: 'Content Security Policy (CSP)',
     status: hasStrictCsp ? 'pass' : 'warn',
     detail: hasStrictCsp
-      ? "Strict CSP active (form-action 'none', object-src 'none', HIBP-only connect-src)"
+      ? "Strict CSP active (form-action 'none', object-src 'none', scoped connect-src)"
       : 'Strict CSP meta tag not detected',
   });
 
@@ -62,13 +65,20 @@ export async function runLivePrivacyAudit(options: {
     (window.location.protocol === 'https:' ||
       window.location.hostname === 'localhost' ||
       window.location.hostname === '127.0.0.1');
+  const isHttpsMl =
+    ML_API_BASE.startsWith('https://') ||
+    ML_API_BASE.startsWith('http://127.0.0.1') ||
+    ML_API_BASE.startsWith('http://localhost');
+  const transportSafe = isHttpsPage && (options.localOnlyMode || isHttpsMl);
   checks.push({
     id: 'transport-https',
     title: 'Transport Encryption (HTTPS)',
-    status: isHttpsPage ? 'pass' : 'warn',
-    detail: isHttpsPage
-      ? 'Client-first app served over HTTPS / secure local origin'
-      : 'Page is not served over HTTPS',
+    status: transportSafe ? 'pass' : 'warn',
+    detail: options.localOnlyMode
+      ? 'Local-Only Mode active — zero password data leaves browser'
+      : isHttpsMl
+        ? `Encrypted transport (${ML_API_BASE.split('/')[2]})`
+        : 'ML API endpoint is not using HTTPS',
   });
 
   // 4. Password Transmission Boundary Audit
@@ -76,8 +86,9 @@ export async function runLivePrivacyAudit(options: {
     id: 'transmission-boundary',
     title: 'Password Transmission Boundary',
     status: 'pass',
-    detail:
-      'Pure Client-First: plaintext and full hashes never leave browser; HIBP uses 5-char SHA-1 prefix only',
+    detail: options.localOnlyMode
+      ? 'Strict Local-Only: ML API disabled; HIBP uses 5-char SHA-1 prefix only'
+      : 'Hashed Hybrid Mode: ML API receives 25 features + SHA-1 hash only (zero plaintext); HIBP uses 5-char prefix',
   });
 
   // 5. Breach Lookup Timing Audit

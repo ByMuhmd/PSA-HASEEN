@@ -42,6 +42,8 @@ type MoreSection =
 interface MoreViewProps {
   autoCheckOnBlur: boolean;
   onToggleAutoCheck: (enabled: boolean) => void;
+  localOnlyMode: boolean;
+  onToggleLocalOnly: (enabled: boolean) => void;
   hasActivePassword: boolean;
   onPurgeAll: () => void;
   clipboardClearSeconds: number;
@@ -57,7 +59,7 @@ const MENU_ITEMS: {
   {
     id: 'status',
     title: 'System Status',
-    subtitle: 'Check HIBP v3, PWA offline cache & local engine',
+    subtitle: 'Check ML API, HIBP v3, PWA offline cache & local engine',
     icon: Server,
   },
   {
@@ -69,7 +71,7 @@ const MENU_ITEMS: {
   {
     id: 'methodology',
     title: 'Analysis & Methodology',
-    subtitle: 'Live hashed pipeline & local pattern inspector',
+    subtitle: 'Live hashed pipeline & 25-feature inspector',
     icon: FileText,
   },
   {
@@ -87,13 +89,13 @@ const MENU_ITEMS: {
   {
     id: 'developers',
     title: 'Developers',
-    subtitle: 'Local PasswordAssessmentResult contract playground',
+    subtitle: 'Interactive /predict-hashed API playground',
     icon: Code2,
   },
   {
     id: 'settings',
     title: 'Settings',
-    subtitle: 'Auto-breach check & clipboard auto-clear',
+    subtitle: 'Privacy mode, auto-breach & clipboard auto-clear',
     icon: Settings,
   },
 ];
@@ -101,6 +103,8 @@ const MENU_ITEMS: {
 export function MoreView({
   autoCheckOnBlur,
   onToggleAutoCheck,
+  localOnlyMode,
+  onToggleLocalOnly,
   hasActivePassword,
   onPurgeAll,
   clipboardClearSeconds,
@@ -126,12 +130,13 @@ export function MoreView({
   const refreshPrivacyAudit = useCallback(
     async (nextHasPw = hasActivePassword) => {
       const report = await runLivePrivacyAudit({
+        localOnlyMode,
         autoBreachCheck: autoCheckOnBlur,
         hasActivePassword: nextHasPw,
       });
       setPrivacyReport(report);
     },
-    [autoCheckOnBlur, hasActivePassword],
+    [autoCheckOnBlur, hasActivePassword, localOnlyMode],
   );
 
   useEffect(() => {
@@ -321,6 +326,19 @@ export function MoreView({
               <h2 className="details-heading">App Preferences</h2>
 
               <div className="checkbox-stack">
+                <label className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={localOnlyMode}
+                    onChange={(e) => onToggleLocalOnly(e.target.checked)}
+                    className="custom-checkbox-input"
+                  />
+                  <span className="custom-checkbox-box" aria-hidden="true" />
+                  <span className="checkbox-text">
+                    Strict Local-Only Mode (disable remote ML API)
+                  </span>
+                </label>
+
                 <label className="checkbox-row">
                   <input
                     type="checkbox"
