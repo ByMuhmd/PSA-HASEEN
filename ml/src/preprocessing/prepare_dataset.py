@@ -246,3 +246,149 @@ def save_leaked_lookup(leaked_set: set[str], output_path: str | Path) -> None:
     with gzip.open(output_path, "wt", encoding="utf-8") as f:
         for pw in sorted(leaked_set):
             f.write(pw + "\n")
+
+
+def normalize_group_key(password: str) -> str:
+    """Normalize case and digits so near-duplicate patterns stay in one split group."""
+    import re
+
+    return re.sub(r"\d", "#", password.lower())
+
+
+def _generate_length_matched_control(
+    length: int,
+    rng: random.Random,
+    strong: bool,
+) -> str:
+    """Generate a synthetic control password matched to `length` with varied alphabets."""
+    if strong:
+        pools = [
+            string.ascii_lowercase + string.ascii_uppercase + string.digits + "!@#$%^&*_-+.?",
+            string.ascii_letters + string.digits + "!@#$%&*",
+        ]
+    else:
+        pools = [
+            string.ascii_lowercase + string.digits,
+            string.ascii_letters,
+            string.ascii_letters + string.digits,
+        ]
+    alphabet = rng.choice(pools)
+    return "".join(rng.choices(alphabet, k=max(1, length)))
+
+
+def build_grouped_splits(
+    common_path: str | Path | None = None,
+    ten_million_path: str | Path | None = None,
+    rockyou_path: str | Path | None = None,
+    max_rockyou_rows: int | None = None,
+    leaked_index_limit: int = 2_000_000,
+    leaked_sample_size: int = 400_000,
+    very_weak_rank_cutoff: int = 25_000,
+    random_seed: int = 42,
+) -> Tuple[dict[str, Tuple[list[str], list[int]]], set[str]]:
+    """Build GroupShuffleSplit train/validation/test sets with 1:1 length-matched controls.
+
+    Prevents pattern leakage across splits by grouping leaked passwords by
+    `normalize_group_key` and generating unique, non-colliding synthetic controls
+    matched 1:1 by length in each split.
+    """
+    import numpy as np
+    from sklearn.model_selection import GroupShuffleSplit
+
+    merged_leaked = load_all_leaked_datasets(
+        common_path=common_path,
+        ten_million_path=ten_million_path,
+        rockyou_path=rockyou_path,
+        max_rockyou_rows=max_rockyou_rows,
+    )
+    leaked_set = set(merged_leaked["password"].iloc[:leaked_index_limit].tolist())
+
+    very_weak_df = merged_leaked[merged_leaked["rank"] <= very_weak_rank_cutoff].copy()
+    weak_pool_df = merged_leaked[merged_leaked["rank"] > very_weak_rank_cutoff].copy()
+
+    half_leaked = leaked_sample_size // 2
+    very_weak_sample = (
+        very_weak_df.sample(n=half_leaked, random_state=random_seed)
+        if len(very_weak_df) > half_leaked
+        else very_weak_df
+    )
+    remaining_weak = leaked_sample_size - len(very_weak_sample)
+    weak_sample = (
+        weak_pool_df.sample(n=remaining_weak, random_state=random_seed)
+        if len(weak_pool_df) > remaining_weak
+        else weak_pool_df
+    )
+
+    leaked_df = pd.concat(
+        [
+            very_weak_sample[["password"]].assign(label=0),
+            weak_sample[["password"]].assign(label=1),
+        ],
+        ignore_index=True,
+    )
+    leaked_passwords = leaked_df["password"].tolist()
+    leaked_labels = leaked_df["label"].tolist()
+    groups = np.asarray([normalize_group_key(p) for p in leaked_passwords], dtype=object)
+
+    trainval_idx, test_idx = next(
+        GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=random_seed).split(
+            leaked_passwords, groups=groups
+        )
+    )
+    train_rel, val_rel = next(
+        GroupShuffleSplit(n_splits=1, test_size=0.25, random_state=random_seed + 1).split(
+            trainval_idx, groups=groups[trainval_idx]
+        )
+    )
+    split_indices = {
+        "train": trainval_idx[train_rel],
+        "validation": trainval_idx[val_rel],
+        "test": test_idx,
+    }
+
+    assert not (set(groups[split_indices["train"]]) & set(groups[split_indices["test"]]))
+    assert not (set(groups[split_indices["validation"]]) & set(groups[split_indices["test"]]))
+    assert not (set(groups[split_indices["train"]]) & set(groups[split_indices["validation"]]))
+
+    rng = random.Random(random_seed)
+    used_groups = set(groups)
+    all_leaked_corpus = set(merged_leaked["password"].tolist())
+    splits: dict[str, Tuple[list[str], list[int]]] = {}
+
+    for split_name, idxs in split_indices.items():
+        pw_list = [leaked_passwords[i] for i in idxs]
+        lbl_list = [leaked_labels[i] for i in idxs]
+        ctrl_pws: list[str] = []
+        ctrl_lbls: list[int] = []
+
+        for j, pw in enumerate(pw_list):
+            is_strong = (j % 2 == 1)
+            attempts = 0
+            while True:
+                attempts += 1
+                q = _generate_length_matched_control(len(pw), rng, strong=is_strong)
+                g = normalize_group_key(q)
+                if q not in all_leaked_corpus and g not in used_groups:
+                    used_groups.add(g)
+                    ctrl_pws.append(q)
+                    ctrl_lbls.append(3 if is_strong else 2)
+                    break
+                if attempts > 200:
+                    # Fallback for ultra-short lengths (1-3 chars) where normalized space is small
+                    q = _generate_length_matched_control(max(len(pw), 6), rng, strong=is_strong)
+                    g = normalize_group_key(q)
+                    if q not in all_leaked_corpus and g not in used_groups:
+                        used_groups.add(g)
+                        ctrl_pws.append(q)
+                        ctrl_lbls.append(3 if is_strong else 2)
+                        break
+
+        combined_pw = pw_list + ctrl_pws
+        combined_lbl = lbl_list + ctrl_lbls
+        order = rng.sample(range(len(combined_lbl)), len(combined_lbl))
+        splits[split_name] = (
+            [combined_pw[i] for i in order],
+            [combined_lbl[i] for i in order],
+        )
+
+    return splits, leaked_set

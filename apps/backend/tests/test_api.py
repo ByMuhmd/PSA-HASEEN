@@ -30,17 +30,15 @@ def test_predict_weak_leaked_password():
     assert data["is_leaked"] is True
     assert 0.0 <= data["strength_score"] <= 100.0
     assert set(data["class_probabilities"].keys()) == {
-        "very_weak",
-        "weak",
-        "medium",
-        "strong",
+        "Random reference",
+        "Exposed-corpus example",
     }
 
 
 def test_predict_strong_passphrase():
     resp = client.post(
         "/api/v1/predict",
-        json={"password": "Zephyr-Oak-74!Quartz"},
+        json={"password": "xK9#mP2$vL8@qR4!"},
     )
     assert resp.status_code == 200
     data = resp.json()

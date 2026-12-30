@@ -9,7 +9,7 @@ class PredictRequest(BaseModel):
 
 
 class PredictHashedRequest(BaseModel):
-    features: List[float] = Field(..., min_length=25, max_length=25)
+    features: List[float] = Field(..., min_length=20, max_length=20)
     sha1_hash: str = Field(..., min_length=40, max_length=40)
 
 
