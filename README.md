@@ -1,3 +1,14 @@
+---
+title: PSA-HASEEN ML Inference API
+emoji: 🛡️
+colorFrom: blue
+colorTo: indigo
+sdk: gradio
+sdk_version: 5.20.0
+app_file: app.py
+pinned: false
+---
+
 # Password Security Advisor (PSA-HASEEN)
 
 A privacy-preserving, pattern-aware password strength and breach assessment tool.
