@@ -1,210 +1,190 @@
 /**
- * Client-side 25-feature extractor matching ml/src/feature_engineering/password_features.py
- * plus SHA-1 / SHA-256 local hashing so raw plaintext passwords never need to leave the browser.
+ * Client-side 20-feature extractor matching ml/src/feature_engineering/password_features.py
+ * (v2.0 model) so raw plaintext passwords never need to leave the browser.
  */
 
-const KEYBOARD_WALKS = [
-  'qwerty', 'qwert', 'werty', 'ertyu', 'rtyui', 'tyuio', 'yuiop',
-  'asdfg', 'sdfgh', 'dfghj', 'fghjk', 'ghjkl',
-  'zxcvb', 'xcvbn', 'cvbnm',
-  'qazwsx', '1qaz', '2wsx', '3edc', 'qwe', 'asd', 'zxc',
-  '12345', '23456', '34567', '45678', '56789', '67890',
-  '09876', '98765', '87654', '76543', '65432', '54321',
-];
+const KEYBOARD_PATTERNS = [
+  'qwerty', 'asdf', 'zxcv', 'qazwsx', '12345', '54321',
+  '98765', '56789', 'poiuy', 'lkjh', 'mnbv',
+] as const;
 
-const LEET_CHARS = new Set(['@', '0', '1', '3', '4', '5', '7', '$', '!']);
+const COMMON_WORDS = [
+  'password', 'welcome', 'admin', 'letmein', 'changeme',
+  'iloveyou', 'football', 'login', 'qwerty',
+] as const;
 
 export const ML_FEATURE_NAMES = [
   'length',
-  'num_lower',
-  'num_upper',
-  'num_digits',
-  'num_special',
-  'ratio_lower',
-  'ratio_upper',
-  'ratio_digits',
-  'ratio_special',
-  'char_classes',
-  'unique_chars',
+  'lower',
+  'upper',
+  'digits',
+  'other',
+  'classes',
   'unique_ratio',
-  'shannon_entropy_bits',
-  'max_consecutive_repeat',
-  'max_digit_run',
-  'max_alpha_run',
-  'sequential_digit_runs',
-  'sequential_alpha_runs',
-  'keyboard_walk_hits',
-  'starts_upper_ends_digit',
-  'ends_with_year',
-  'digit_only',
-  'alpha_only',
-  'leet_count',
-  'char_class_transitions',
+  'entropy_per_char',
+  'repeat_run',
+  'repeat_block',
+  'sequence_triples',
+  'keyboard_hits',
+  'year_suffix',
+  'upper_then_digits',
+  'digit_run',
+  'alpha_run',
+  'transitions',
+  'digit_fraction',
+  'alpha_fraction',
+  'common_word_flag',
 ] as const;
 
 export function extractPasswordFeatures(password: string): number[] {
   const n = password.length;
   if (n === 0) return new Array(ML_FEATURE_NAMES.length).fill(0);
 
-  let numLower = 0;
-  let numUpper = 0;
-  let numDigits = 0;
-  let numSpecial = 0;
-  let leetCount = 0;
+  const isLower = (c: string) => c >= 'a' && c <= 'z';
+  const isUpper = (c: string) => c >= 'A' && c <= 'Z';
+  const isDigit = (c: string) => c >= '0' && c <= '9';
 
-  let maxRepeat = 1;
-  let currRepeat = 1;
-  let maxDigitRun = 0;
-  let currDigitRun = 0;
-  let maxAlphaRun = 0;
-  let currAlphaRun = 0;
-  let transitions = 0;
-
-  let prevCh = '';
-  let prevCls = -1;
+  const classes: number[] = [];
   const counts = new Map<string, number>();
+  let lower = 0;
+  let upper = 0;
+  let digit = 0;
+  let other = 0;
 
-  for (let idx = 0; idx < n; idx++) {
-    const ch = password[idx];
+  let digitRun = 0;
+  let currDigitRun = 0;
+  let alphaRun = 0;
+  let currAlphaRun = 0;
+
+  for (let i = 0; i < n; i++) {
+    const ch = password[i];
     counts.set(ch, (counts.get(ch) ?? 0) + 1);
-
-    let cls = 3;
-    if (ch >= 'a' && ch <= 'z') {
-      numLower++;
-      cls = 0;
+    if (isLower(ch)) {
+      classes.push(0);
+      lower++;
       currAlphaRun++;
-      if (currAlphaRun > maxAlphaRun) maxAlphaRun = currAlphaRun;
+      if (currAlphaRun > alphaRun) alphaRun = currAlphaRun;
       currDigitRun = 0;
-    } else if (ch >= 'A' && ch <= 'Z') {
-      numUpper++;
-      cls = 1;
+    } else if (isUpper(ch)) {
+      classes.push(1);
+      upper++;
       currAlphaRun++;
-      if (currAlphaRun > maxAlphaRun) maxAlphaRun = currAlphaRun;
+      if (currAlphaRun > alphaRun) alphaRun = currAlphaRun;
       currDigitRun = 0;
-    } else if (ch >= '0' && ch <= '9') {
-      numDigits++;
-      cls = 2;
+    } else if (isDigit(ch)) {
+      classes.push(2);
+      digit++;
       currDigitRun++;
-      if (currDigitRun > maxDigitRun) maxDigitRun = currDigitRun;
+      if (currDigitRun > digitRun) digitRun = currDigitRun;
       currAlphaRun = 0;
     } else {
-      numSpecial++;
-      cls = 3;
+      classes.push(3);
+      other++;
       currDigitRun = 0;
       currAlphaRun = 0;
     }
+  }
 
-    if (LEET_CHARS.has(ch)) leetCount++;
+  let entropy = 0;
+  for (const v of counts.values()) {
+    const p = v / n;
+    entropy -= p * Math.log2(p);
+  }
 
-    if (idx > 0) {
-      if (ch === prevCh) {
-        currRepeat++;
-        if (currRepeat > maxRepeat) maxRepeat = currRepeat;
-      } else {
-        currRepeat = 1;
-      }
-      if (cls !== prevCls) transitions++;
+  let repeatRun = 1;
+  let curRepeat = 1;
+  for (let i = 1; i < n; i++) {
+    if (password[i] === password[i - 1]) {
+      curRepeat++;
+      if (curRepeat > repeatRun) repeatRun = curRepeat;
+    } else {
+      curRepeat = 1;
     }
-
-    prevCh = ch;
-    prevCls = cls;
   }
 
-  const uniqueChars = counts.size;
-  let entropyPerChar = 0;
-  for (const c of counts.values()) {
-    const p = c / n;
-    entropyPerChar -= p * Math.log2(p);
+  let repeatBlock = 0;
+  for (const k of [2, 3, 4, 5, 6]) {
+    if (n >= 2 * k) {
+      let found = false;
+      for (let i = 0; i <= n - 2 * k; i++) {
+        if (password.slice(i, i + k) === password.slice(i + k, i + 2 * k)) {
+          found = true;
+          break;
+        }
+      }
+      if (found) {
+        repeatBlock = 1;
+        break;
+      }
+    }
   }
-  const shannonEntropyBits = entropyPerChar * n;
 
-  const charClasses =
-    (numLower > 0 ? 1 : 0) +
-    (numUpper > 0 ? 1 : 0) +
-    (numDigits > 0 ? 1 : 0) +
-    (numSpecial > 0 ? 1 : 0);
-
-  let seqDigitRuns = 0;
-  let seqAlphaRuns = 0;
-  const lowerPw = password.toLowerCase();
-  if (n >= 3) {
-    for (let i = 0; i < n - 2; i++) {
-      const c1 = lowerPw[i];
-      const c2 = lowerPw[i + 1];
-      const c3 = lowerPw[i + 2];
-      const o1 = c1.charCodeAt(0);
-      const o2 = c2.charCodeAt(0);
-      const o3 = c3.charCodeAt(0);
-      if (c1 >= '0' && c1 <= '9' && c2 >= '0' && c2 <= '9' && c3 >= '0' && c3 <= '9') {
-        if ((o2 - o1 === 1 && o3 - o2 === 1) || (o1 - o2 === 1 && o2 - o3 === 1)) {
-          seqDigitRuns++;
-        }
-      } else if (c1 >= 'a' && c1 <= 'z' && c2 >= 'a' && c2 <= 'z' && c3 >= 'a' && c3 <= 'z') {
-        if ((o2 - o1 === 1 && o3 - o2 === 1) || (o1 - o2 === 1 && o2 - o3 === 1)) {
-          seqAlphaRuns++;
-        }
+  const q = password.toLowerCase();
+  let seqTriples = 0;
+  for (let i = 0; i <= q.length - 3; i++) {
+    const a = q[i];
+    const b = q[i + 1];
+    const c = q[i + 2];
+    if ((isLower(a) && isLower(b) && isLower(c)) || (isDigit(a) && isDigit(b) && isDigit(c))) {
+      const d1 = b.charCodeAt(0) - a.charCodeAt(0);
+      const d2 = c.charCodeAt(0) - b.charCodeAt(0);
+      if (d1 === d2 && Math.abs(d1) === 1) {
+        seqTriples++;
       }
     }
   }
 
   let keyboardHits = 0;
-  for (const walk of KEYBOARD_WALKS) {
-    if (lowerPw.includes(walk)) keyboardHits++;
+  for (const k of KEYBOARD_PATTERNS) {
+    if (q.includes(k)) keyboardHits++;
   }
 
-  const startsUpperEndsDigit =
-    password[0] >= 'A' &&
-    password[0] <= 'Z' &&
-    password[n - 1] >= '0' &&
-    password[n - 1] <= '9'
-      ? 1
-      : 0;
-
-  let endsWithYear = 0;
+  let yearSuffix = 0;
   if (n >= 4) {
-    const tail4 = password.slice(-4);
-    if (/^\d{4}$/.test(tail4)) {
-      const yr = Number.parseInt(tail4, 10);
-      if (yr >= 1940 && yr <= 2035) endsWithYear = 1;
+    const tail = password.slice(-4);
+    if ([...tail].every(isDigit)) {
+      const yr = Number(tail);
+      if (yr >= 1950 && yr <= 2099) yearSuffix = 1;
     }
   }
 
-  const digitOnly = numDigits === n ? 1 : 0;
-  const alphaOnly = numLower + numUpper === n ? 1 : 0;
+  const upperThenDigits = isUpper(password[0]) && isDigit(password[n - 1]) ? 1 : 0;
+
+  let transitions = 0;
+  for (let i = 1; i < classes.length; i++) {
+    if (classes[i] !== classes[i - 1]) transitions++;
+  }
+
+  const commonWordFlag = COMMON_WORDS.some((w) => q.includes(w)) ? 1 : 0;
 
   return [
     n,
-    numLower,
-    numUpper,
-    numDigits,
-    numSpecial,
-    numLower / n,
-    numUpper / n,
-    numDigits / n,
-    numSpecial / n,
-    charClasses,
-    uniqueChars,
-    uniqueChars / n,
-    shannonEntropyBits,
-    maxRepeat,
-    maxDigitRun,
-    maxAlphaRun,
-    seqDigitRuns,
-    seqAlphaRuns,
+    lower,
+    upper,
+    digit,
+    other,
+    new Set(classes).size,
+    counts.size / n,
+    entropy,
+    repeatRun,
+    repeatBlock,
+    seqTriples,
     keyboardHits,
-    startsUpperEndsDigit,
-    endsWithYear,
-    digitOnly,
-    alphaOnly,
-    leetCount,
+    yearSuffix,
+    upperThenDigits,
+    digitRun,
+    alphaRun,
     transitions,
+    digit / n,
+    (lower + upper) / n,
+    commonWordFlag,
   ];
 }
 
-export async function sha256HexUpper(input: string): Promise<string> {
-  const bytes = new TextEncoder().encode(input);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(hashBuffer))
+export async function sha256HexUpper(text: string): Promise<string> {
+  const bytes = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('')
     .toUpperCase();
