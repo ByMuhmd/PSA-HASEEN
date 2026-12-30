@@ -2,9 +2,12 @@ import type { MlPredictionResult } from '../types/assessment';
 import { extractPasswordFeatures } from './featureExtractor';
 import { sha1HexUpper } from './hibpService';
 
+const rawEnvMlUrl = import.meta.env.VITE_ML_API_URL?.replace(/^\uFEFF/, '').trim().replace(/\/+$/, '');
+
 export const ML_API_BASE =
-  import.meta.env.VITE_ML_API_URL?.replace(/^\uFEFF/, '').trim().replace(/\/+$/, '') ||
-  'http://127.0.0.1:8000/api/v1';
+  import.meta.env.PROD && (!rawEnvMlUrl || rawEnvMlUrl.includes('.hf.space'))
+    ? '/api/v1'
+    : rawEnvMlUrl || 'http://127.0.0.1:8000/api/v1';
 
 /**
  * Sends ONLY the 25 extracted numeric features + SHA-1 hash to the ML backend

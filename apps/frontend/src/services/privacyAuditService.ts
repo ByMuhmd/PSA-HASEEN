@@ -66,6 +66,7 @@ export async function runLivePrivacyAudit(options: {
       window.location.hostname === 'localhost' ||
       window.location.hostname === '127.0.0.1');
   const isHttpsMl =
+    ML_API_BASE.startsWith('/') ||
     ML_API_BASE.startsWith('https://') ||
     ML_API_BASE.startsWith('http://127.0.0.1') ||
     ML_API_BASE.startsWith('http://localhost');
@@ -77,7 +78,7 @@ export async function runLivePrivacyAudit(options: {
     detail: options.localOnlyMode
       ? 'Local-Only Mode active — zero password data leaves browser'
       : isHttpsMl
-        ? `Encrypted transport (${ML_API_BASE.split('/')[2]})`
+        ? `Encrypted transport (${ML_API_BASE.startsWith('/') ? window.location.host : ML_API_BASE.split('/')[2]})`
         : 'ML API endpoint is not using HTTPS',
   });
 
