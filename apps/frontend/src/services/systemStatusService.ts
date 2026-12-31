@@ -76,7 +76,7 @@ export async function checkSystemStatus(): Promise<SystemStatusReport> {
           name: 'ML Backend API (HistGradientBoosting)',
           status: data.model_loaded ? 'connected' : 'unavailable',
           detail: data.model_loaded
-            ? `Connected (${ms} ms) — RockYou model loaded`
+            ? `Connected (${ms} ms) — ML model loaded`
             : 'API reachable, model not loaded',
         };
       } else {

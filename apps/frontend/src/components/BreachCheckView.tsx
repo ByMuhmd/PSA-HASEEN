@@ -95,7 +95,7 @@ export function BreachCheckView({
         </div>
         <h2 className="breach-status-heading">
           {overallExposed && breach.status !== 'found'
-            ? 'Exposed in RockYou Corpus'
+            ? 'Exposed in Leaked Corpus'
             : HEADING_BY_STATUS[breach.status]}
         </h2>
         <p className="breach-status-lead">

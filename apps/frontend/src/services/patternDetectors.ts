@@ -263,7 +263,7 @@ export function runExplainablePatternDetectors(password: string): DetectedPatter
 
   const results: DetectedPattern[] = [];
 
-  if (password.length < 10) {
+  if (password.length < 12) {
     results.push({
       id: 'pattern-short-length',
       type: 'short_length',

@@ -5,6 +5,7 @@ import {
 } from '../services/feedbackComposer';
 import { checkPasswordBreach } from '../services/hibpService';
 import { predictWithMlModel } from '../services/mlApiService';
+import { capMlPredictionByLength } from '../services/lengthGuardrail';
 import type {
   BreachCheckResult,
   MlPredictionResult,
@@ -197,8 +198,12 @@ export function usePasswordAdvisor() {
     }
   }, [autoCheckOnBlur, runBreachCheckFor]);
 
-  const effectiveCategory: StrengthCategory = mlPrediction
-    ? mapMlLabelToCategory(mlPrediction.strength_label)
+  const cappedMlPrediction = mlPrediction
+    ? capMlPredictionByLength(mlPrediction, password.length)
+    : null;
+
+  const effectiveCategory: StrengthCategory = cappedMlPrediction
+    ? mapMlLabelToCategory(cappedMlPrediction.strength_label)
     : assessment.category;
 
   const combinedResult: PasswordAssessmentResult =
@@ -207,7 +212,7 @@ export function usePasswordAdvisor() {
       : {
           ...assessment,
           category: effectiveCategory,
-          mlPrediction,
+          mlPrediction: cappedMlPrediction,
           breach,
           suggestions:
             breach.status === 'found'

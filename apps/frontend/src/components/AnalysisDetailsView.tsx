@@ -58,7 +58,7 @@ export function AnalysisDetailsView({
   const positives: string[] = [];
   const types = new Set(assessment.patterns.map((p) => p.type));
   if (!types.has('short_length')) {
-    positives.push('Sufficient length (10+ characters)');
+    positives.push('Sufficient length (12+ characters)');
   }
   if (!types.has('dictionary') && !types.has('leetspeak')) {
     positives.push('No common dictionary or leetspeak words detected');
@@ -127,7 +127,7 @@ export function AnalysisDetailsView({
         <div className="score-pill">
           <span className="score-pill-kicker">
             {assessment.mlPrediction
-              ? 'ML MODEL SCORE (ROCKYOU) · GUESS RANK (LOG10)'
+              ? 'ML MODEL SCORE · GUESS RANK (LOG10)'
               : 'GUESS RANK (LOG10) · OFFLINE SLOW-HASH (10^4/SEC)'}
           </span>
           <strong className="score-pill-value">
@@ -156,7 +156,7 @@ export function AnalysisDetailsView({
               <dd>{assessment.mlPrediction.ml_predicted_label}</dd>
             </div>
             <div className="stat-item">
-              <dt>RockYou 1M Index</dt>
+              <dt>Leaked Password Index</dt>
               <dd>
                 {assessment.mlPrediction.is_leaked ? 'Leaked Match' : 'Not Indexed'}
               </dd>

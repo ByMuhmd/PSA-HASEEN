@@ -6,6 +6,7 @@ import type {
 } from '../types/assessment';
 import { runExplainablePatternDetectors } from './patternDetectors';
 import { runZxcvbnEstimate } from './zxcvbnEngine';
+import { capCategoryByLength } from './lengthGuardrail';
 
 const SEVERITY_ORDER: Record<DetectedPattern['severity'], number> = {
   high: 0,
@@ -131,8 +132,9 @@ export function evaluatePassword(
     detectorPatterns,
   );
 
+  const category = capCategoryByLength(estimate.category, password.length);
   const reasons = mergedPatterns.slice(0, 3).map((p) => `${p.label}: ${p.explanation}`);
-  const suggestions = buildSuggestions(estimate.category, mergedPatterns);
+  const suggestions = buildSuggestions(category, mergedPatterns);
 
   // Per design rule: Keep breach membership separate from the numeric estimate,
   // but a positive breach match overrides normal advice with a clear "do not use" warning.
@@ -148,7 +150,7 @@ export function evaluatePassword(
 
   return {
     status: 'analyzed',
-    category: estimate.category,
+    category,
     guesses: estimate.guesses,
     guessesLog10: estimate.guessesLog10,
     charsetEntropyBits: computeCharsetEntropyBits(password),
